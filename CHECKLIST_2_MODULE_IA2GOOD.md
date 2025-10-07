@@ -56,7 +56,7 @@
 
 ### 🏗️ Structure Backend
 
-- [ ] **1.1 Créer Arborescence Module**
+- [x] **1.1 Créer Arborescence Module**
 ```
 microservices/ia2good/
 ├── __init__.py
@@ -118,7 +118,7 @@ microservices/ia2good/
 
 ### 🗄️ Structure Frontend
 
-- [ ] **1.2 Créer Arborescence Frontend**
+- [x] **1.2 Créer Arborescence Frontend**
 ```
 frontend/app/ia2good/
 ├── layout.tsx                # Layout module
@@ -160,7 +160,7 @@ frontend/app/ia2good/
 
 ### 🗄️ Tables Module IA2GOOD
 
-- [ ] **2.1 Table Cases (Cas Humanitaires)**
+- [x] **2.1 Table Cases (Cas Humanitaires)**
 ```sql
 CREATE TABLE ia2good_cases (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -224,7 +224,7 @@ CREATE TRIGGER tsvector_update_ia2good_cases
     tsvector_update_trigger(search_vector, 'pg_catalog.french', title, description);
 ```
 
-- [ ] **2.2 Table Volunteer Profiles**
+- [x] **2.2 Table Volunteer Profiles**
 ```sql
 CREATE TABLE ia2good_volunteer_profiles (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -283,7 +283,7 @@ CREATE TRIGGER update_ia2good_volunteers_updated_at
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 ```
 
-- [ ] **2.3 Table Case Assignments**
+- [x] **2.3 Table Case Assignments**
 ```sql
 CREATE TABLE ia2good_case_assignments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -326,7 +326,7 @@ CREATE INDEX idx_ia2good_assignments_status ON ia2good_case_assignments(status);
 CREATE INDEX idx_ia2good_assignments_assigned ON ia2good_case_assignments(assigned_at DESC);
 ```
 
-- [ ] **2.4 Table Activity Log**
+- [x] **2.4 Table Activity Log**
 ```sql
 CREATE TABLE ia2good_activity_log (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -348,7 +348,7 @@ CREATE INDEX idx_ia2good_activity_user ON ia2good_activity_log(user_id);
 CREATE INDEX idx_ia2good_activity_created ON ia2good_activity_log(created_at DESC);
 ```
 
-- [ ] **2.5 Table Achievements (Gamification)**
+- [x] **2.5 Table Achievements (Gamification)**
 ```sql
 CREATE TABLE ia2good_achievements (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -382,7 +382,7 @@ INSERT INTO ia2good_achievements (code, name, description, criteria, points, rar
 ('team_player', 'Esprit d\'Équipe', 'Participez à 5 missions en équipe', '{"team_missions": 5}', 40, 'rare');
 ```
 
-- [ ] **2.6 Views SQL (Performance)**
+- [x] **2.6 Views SQL (Performance)**
 ```sql
 -- Vue: Cas actifs avec détails volontaires
 CREATE VIEW v_active_cases_with_volunteers AS
@@ -427,7 +427,7 @@ GROUP BY vp.id, u.id;
 
 ### 🔨 Logique Métier Cases
 
-- [ ] **3.1 Models Pydantic (schemas/case.py)**
+- [x] **3.1 Models Pydantic (schemas/case.py)**
 ```python
 # Créer schemas Pydantic
 class CaseBase(BaseModel):
@@ -461,7 +461,7 @@ class CaseResponse(CaseBase):
     updated_at: datetime
 ```
 
-- [ ] **3.2 Service Cases (services/case_service.py)**
+- [ ] **3.2 Service Cases (services/case_service.py)** - *Stub created*
 ```python
 class CaseService:
     def create_case(self, case_data: CaseCreate, user_id: UUID) -> Case:
@@ -498,7 +498,7 @@ class CaseService:
         pass
 ```
 
-- [ ] **3.3 Routes API Cases (api/routes/cases.py)**
+- [x] **3.3 Routes API Cases (api/routes/cases.py)** - *Stubs created*
 ```python
 # Implémenter tous les endpoints
 

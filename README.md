@@ -120,9 +120,35 @@ ia2good/
 - Node.js 18+
 - Python 3.11+
 - PostgreSQL 14+ with PostGIS
-- Docker (optional)
+- Redis
+- Docker & Docker Compose (recommended)
 
-### Development Setup
+### Using Docker Compose (Recommended)
+
+```bash
+# Clone repository
+git clone https://github.com/Mlaiel/ia2good.git
+cd ia2good
+
+# Create environment file
+cp .env.example .env
+# Edit .env with your configuration
+
+# Start all services
+docker-compose up -d
+
+# Run database migrations
+docker-compose exec postgres psql -U ia2good -d ia2good -f /docker-entrypoint-initdb.d/001_initial_ia2good_schema.sql
+```
+
+Services will be available at:
+- Backend API: http://localhost:8000
+- API Documentation: http://localhost:8000/api/docs
+- Frontend: http://localhost:5173
+- PostgreSQL: localhost:5432
+- Redis: localhost:6379
+
+### Manual Development Setup
 
 ```bash
 # Clone repository
@@ -134,31 +160,55 @@ npm install
 npm run dev
 
 # Backend setup (in another terminal)
-cd backend
+cd microservices/ia2good
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn main:app --reload
 
-# Database setup
-cd database
-alembic upgrade head
+# Set up PostgreSQL with PostGIS
+createdb ia2good
+psql -U your_user -d ia2good -c "CREATE EXTENSION postgis;"
+psql -U your_user -d ia2good -f ../../database/migrations/001_initial_ia2good_schema.sql
+
+# Start Redis
+redis-server
+
+# Run backend
+python main.py
+
+# Run Celery worker (in another terminal)
+celery -A tasks.celery_app worker --loglevel=info
 ```
-
-### Using Docker
-
-```bash
-docker-compose up -d
-```
-
-Access the application at `http://localhost:5173`
 
 ## 📖 Documentation
 
-- [Integration Guide](./INTEGRATION_IACHERIE.md) - How to integrate with existing platforms
-- [API Documentation](./docs/api.md) - Complete API reference
-- [Database Schema](./docs/schema.md) - Database structure
-- [AI Agents Guide](./docs/ai-agents.md) - AI configuration
+- **[Backend README](./microservices/ia2good/README.md)** - Complete backend documentation
+- **[Implementation Checklist](./CHECKLIST_2_MODULE_IA2GOOD.md)** - Detailed implementation progress
+- **[Database Migrations](./database/migrations/README.md)** - Database schema and migrations
+- **[API Documentation](http://localhost:8000/api/docs)** - Interactive API docs (Swagger UI)
+- **[Integration Guide](./INTEGRATION_IACHERIE.md)** - How to integrate with existing platforms
+
+### API Endpoints
+
+Main endpoints:
+- `POST /api/v1/ia2good/cases` - Create a case
+- `GET /api/v1/ia2good/cases` - List cases
+- `POST /api/v1/ia2good/volunteers` - Create volunteer profile
+- `POST /api/v1/ia2good/matching/recommend` - Get volunteer recommendations
+- `POST /api/v1/ia2good/assignments` - Assign volunteer to case
+- `GET /api/v1/ia2good/analytics/dashboard` - Get dashboard statistics
+
+Visit `/api/docs` for complete interactive documentation.
+
+### Matching Algorithm
+
+The intelligent matching algorithm scores volunteers (0-100) based on:
+1. **Skills Matching** (40 points) - Required skills vs available
+2. **Distance Proximity** (30 points) - Geographic distance  
+3. **Availability** (15 points) - Current availability
+4. **Reliability** (15 points) - Past performance
+
+Auto-assignment threshold: ≥80 (or ≥75 for urgent cases)
 
 ## 🤝 Contributing
 

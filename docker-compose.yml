@@ -1,0 +1,121 @@
+"""Docker Compose configuration for IA2GOOD module"""
+
+version: '3.8'
+
+services:
+  # PostgreSQL with PostGIS extension
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: ia2good-postgres
+    environment:
+      POSTGRES_DB: ia2good
+      POSTGRES_USER: ia2good
+      POSTGRES_PASSWORD: ia2good_password
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=en_US.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ia2good"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ia2good_network
+
+  # Redis for caching and Celery broker
+  redis:
+    image: redis:7-alpine
+    container_name: ia2good-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ia2good_network
+
+  # FastAPI Backend
+  backend:
+    build:
+      context: ./microservices/ia2good
+      dockerfile: Dockerfile
+    container_name: ia2good-backend
+    environment:
+      DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      DEBUG: ${DEBUG:-false}
+      MAPBOX_API_KEY: ${MAPBOX_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./microservices/ia2good:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - ia2good_network
+
+  # Celery Worker for async tasks
+  celery_worker:
+    build:
+      context: ./microservices/ia2good
+      dockerfile: Dockerfile
+    container_name: ia2good-celery-worker
+    environment:
+      DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+    volumes:
+      - ./microservices/ia2good:/app
+    depends_on:
+      - postgres
+      - redis
+    command: celery -A tasks.celery_app worker --loglevel=info
+    networks:
+      - ia2good_network
+
+  # Celery Beat for scheduled tasks
+  celery_beat:
+    build:
+      context: ./microservices/ia2good
+      dockerfile: Dockerfile
+    container_name: ia2good-celery-beat
+    environment:
+      DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+    volumes:
+      - ./microservices/ia2good:/app
+    depends_on:
+      - postgres
+      - redis
+    command: celery -A tasks.celery_app beat --loglevel=info
+    networks:
+      - ia2good_network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  ia2good_network:
+    driver: bridge

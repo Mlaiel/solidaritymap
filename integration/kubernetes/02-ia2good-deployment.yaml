@@ -1,0 +1,93 @@
+---
+# IA2GOOD Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ia2good-api
+  namespace: iacherie
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: ia2good
+  template:
+    metadata:
+      labels:
+        app: ia2good
+        module: ia2good
+    spec:
+      containers:
+      - name: ia2good
+        image: ia2good-api:latest
+        ports:
+        - containerPort: 8001
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/$(POSTGRES_DB)"
+        - name: REDIS_URL
+          value: "redis://:$(REDIS_PASSWORD)@redis-service:6379/0"
+        envFrom:
+        - configMapRef:
+            name: iacherie-config
+        - secretRef:
+            name: iacherie-secrets
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 15
+          periodSeconds: 5
+---
+# IA2GOOD Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: ia2good-service
+  namespace: iacherie
+spec:
+  selector:
+    app: ia2good
+  ports:
+  - port: 8001
+    targetPort: 8001
+  type: ClusterIP
+---
+# IA2GOOD HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ia2good-hpa
+  namespace: iacherie
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ia2good-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80

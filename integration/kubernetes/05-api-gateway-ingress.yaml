@@ -1,0 +1,136 @@
+---
+# API Gateway Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: iacherie
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+      - name: gateway
+        image: iacherie-gateway:latest
+        ports:
+        - containerPort: 8000
+        env:
+        - name: IA2GOOD_URL
+          value: "http://ia2good-service:8001"
+        - name: GUARDIAN_URL
+          value: "http://guardian-service:8002"
+        - name: EDUVERIFY_URL
+          value: "http://eduverify-service:8003"
+        - name: MEDCARE_URL
+          value: "http://medcare-service:8004"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+---
+# API Gateway Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-service
+  namespace: iacherie
+spec:
+  selector:
+    app: api-gateway
+  ports:
+  - port: 8000
+    targetPort: 8000
+  type: ClusterIP
+---
+# Ingress for External Access
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: iacherie-ingress
+  namespace: iacherie
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - api.iacherie.com
+    - ia2good.iacherie.com
+    - guardian.iacherie.com
+    - eduverify.iacherie.com
+    - medcare.iacherie.com
+    secretName: iacherie-tls
+  rules:
+  - host: api.iacherie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway-service
+            port:
+              number: 8000
+  - host: ia2good.iacherie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ia2good-service
+            port:
+              number: 8001
+  - host: guardian.iacherie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: guardian-service
+            port:
+              number: 8002
+  - host: eduverify.iacherie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: eduverify-service
+            port:
+              number: 8003
+  - host: medcare.iacherie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: medcare-service
+            port:
+              number: 8004

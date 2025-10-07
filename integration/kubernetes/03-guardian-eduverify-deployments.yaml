@@ -1,0 +1,128 @@
+---
+# Guardian Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guardian-api
+  namespace: iacherie
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: guardian
+  template:
+    metadata:
+      labels:
+        app: guardian
+        module: guardian
+    spec:
+      containers:
+      - name: guardian
+        image: guardian-api:latest
+        ports:
+        - containerPort: 8002
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/$(POSTGRES_DB)"
+        envFrom:
+        - configMapRef:
+            name: iacherie-config
+        - secretRef:
+            name: iacherie-secrets
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8002
+          initialDelaySeconds: 15
+          periodSeconds: 5
+---
+# Guardian Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: guardian-service
+  namespace: iacherie
+spec:
+  selector:
+    app: guardian
+  ports:
+  - port: 8002
+    targetPort: 8002
+  type: ClusterIP
+---
+# EduVerify Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduverify-api
+  namespace: iacherie
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: eduverify
+  template:
+    metadata:
+      labels:
+        app: eduverify
+        module: eduverify
+    spec:
+      containers:
+      - name: eduverify
+        image: eduverify-api:latest
+        ports:
+        - containerPort: 8003
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/$(POSTGRES_DB)"
+        envFrom:
+        - configMapRef:
+            name: iacherie-config
+        - secretRef:
+            name: iacherie-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8003
+          initialDelaySeconds: 15
+          periodSeconds: 5
+---
+# EduVerify Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eduverify-service
+  namespace: iacherie
+spec:
+  selector:
+    app: eduverify
+  ports:
+  - port: 8003
+    targetPort: 8003
+  type: ClusterIP

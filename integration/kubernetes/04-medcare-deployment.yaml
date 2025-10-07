@@ -1,0 +1,129 @@
+---
+# MedCare Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medcare-api
+  namespace: iacherie
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: medcare
+  template:
+    metadata:
+      labels:
+        app: medcare
+        module: medcare
+    spec:
+      containers:
+      - name: medcare
+        image: medcare-ai:latest
+        ports:
+        - containerPort: 8004
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/$(POSTGRES_DB)"
+        envFrom:
+        - configMapRef:
+            name: iacherie-config
+        - secretRef:
+            name: iacherie-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 15
+          periodSeconds: 5
+        volumeMounts:
+        - name: ml-models
+          mountPath: /app/ml_models
+        - name: uploads
+          mountPath: /app/uploads
+      volumes:
+      - name: ml-models
+        persistentVolumeClaim:
+          claimName: medcare-ml-models-pvc
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: medcare-uploads-pvc
+---
+# MedCare Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: medcare-service
+  namespace: iacherie
+spec:
+  selector:
+    app: medcare
+  ports:
+  - port: 8004
+    targetPort: 8004
+  type: ClusterIP
+---
+# MedCare HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: medcare-hpa
+  namespace: iacherie
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: medcare-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+---
+# PVC for ML Models
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: medcare-ml-models-pvc
+  namespace: iacherie
+spec:
+  accessModes:
+  - ReadOnlyMany
+  resources:
+    requests:
+      storage: 5Gi
+---
+# PVC for Uploads
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: medcare-uploads-pvc
+  namespace: iacherie
+spec:
+  accessModes:
+  - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi

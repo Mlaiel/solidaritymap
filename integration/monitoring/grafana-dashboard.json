@@ -1,0 +1,107 @@
+# Grafana Dashboard Configuration for iacherie
+# Import this JSON into Grafana after deployment
+
+{
+  "dashboard": {
+    "title": "iacherie - Global Dashboard",
+    "tags": ["iacherie", "overview"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Requests Per Second (All Modules)",
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total[5m])) by (module)",
+            "legendFormat": "{{module}}"
+          }
+        ],
+        "type": "graph"
+      },
+      {
+        "title": "P95 Latency by Module",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, module))",
+            "legendFormat": "{{module}}"
+          }
+        ],
+        "type": "graph"
+      },
+      {
+        "title": "Error Rate (%)",
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) by (module) / sum(rate(http_requests_total[5m])) by (module) * 100",
+            "legendFormat": "{{module}}"
+          }
+        ],
+        "type": "graph",
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [5],
+                "type": "gt"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Active Users by Module",
+        "targets": [
+          {
+            "expr": "sum(active_users) by (module)",
+            "legendFormat": "{{module}}"
+          }
+        ],
+        "type": "stat"
+      },
+      {
+        "title": "Database Connections",
+        "targets": [
+          {
+            "expr": "pg_stat_database_numbackends{datname=\"ia2good\"}",
+            "legendFormat": "Active Connections"
+          }
+        ],
+        "type": "graph"
+      },
+      {
+        "title": "Redis Memory Usage",
+        "targets": [
+          {
+            "expr": "redis_memory_used_bytes / 1024 / 1024",
+            "legendFormat": "Memory (MB)"
+          }
+        ],
+        "type": "graph"
+      },
+      {
+        "title": "Module Health Status",
+        "targets": [
+          {
+            "expr": "up{job=~\"ia2good|guardian|eduverify|medcare\"}",
+            "legendFormat": "{{job}}"
+          }
+        ],
+        "type": "stat"
+      },
+      {
+        "title": "Total Platform Users",
+        "targets": [
+          {
+            "expr": "sum(total_users)",
+            "legendFormat": "Users"
+          }
+        ],
+        "type": "stat"
+      }
+    ],
+    "refresh": "30s",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    }
+  }
+}

@@ -1,0 +1,119 @@
+# Alertmanager Configuration for iacherie
+
+global:
+  resolve_timeout: 5m
+  slack_api_url: 'YOUR_SLACK_WEBHOOK_URL'
+
+route:
+  group_by: ['alertname', 'module']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+  receiver: 'slack-notifications'
+  routes:
+  - match:
+      severity: critical
+    receiver: 'pagerduty-critical'
+  - match:
+      severity: warning
+    receiver: 'slack-notifications'
+
+receivers:
+- name: 'slack-notifications'
+  slack_configs:
+  - channel: '#iacherie-alerts'
+    text: 'Summary: {{ .CommonAnnotations.summary }}'
+    title: '{{ .GroupLabels.alertname }}'
+
+- name: 'pagerduty-critical'
+  pagerduty_configs:
+  - service_key: 'YOUR_PAGERDUTY_KEY'
+
+inhibit_rules:
+- source_match:
+    severity: 'critical'
+  target_match:
+    severity: 'warning'
+  equal: ['alertname', 'module']
+
+# Alert Rules
+---
+groups:
+- name: iacherie-alerts
+  interval: 30s
+  rules:
+  # High Error Rate
+  - alert: HighErrorRate
+    expr: |
+      sum(rate(http_requests_total{status=~"5.."}[5m])) by (module) 
+      / sum(rate(http_requests_total[5m])) by (module) > 0.05
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High error rate detected in {{ $labels.module }}"
+      description: "Error rate is {{ $value | humanizePercentage }}"
+
+  # High API Latency
+  - alert: HighAPILatency
+    expr: |
+      histogram_quantile(0.95, 
+        sum(rate(http_request_duration_seconds_bucket[5m])) by (le, module)
+      ) > 2
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High API latency in {{ $labels.module }}"
+      description: "P95 latency is {{ $value }}s"
+
+  # Service Down
+  - alert: ServiceDown
+    expr: up{job=~"ia2good|guardian|eduverify|medcare"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Service {{ $labels.job }} is down"
+      description: "{{ $labels.job }} has been down for 2 minutes"
+
+  # Database CPU High
+  - alert: DatabaseCPUHigh
+    expr: pg_stat_database_cpu_usage > 80
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Database CPU usage is high"
+      description: "CPU usage is {{ $value }}%"
+
+  # Disk Space Low
+  - alert: DiskSpaceLow
+    expr: |
+      (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 10
+    for: 10m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Disk space is low"
+      description: "Only {{ $value }}% available"
+
+  # Redis Memory High
+  - alert: RedisMemoryHigh
+    expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Redis memory usage is high"
+      description: "Memory usage is {{ $value | humanizePercentage }}"
+
+  # High Request Rate
+  - alert: HighRequestRate
+    expr: sum(rate(http_requests_total[1m])) by (module) > 1000
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High request rate in {{ $labels.module }}"
+      description: "{{ $value }} requests/sec"

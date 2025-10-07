@@ -1,186 +1,221 @@
-# SolidarityMap-AI 🌍❤️
+# IA2GOOD - AI for Good 🌍🤖❤️
 
-*An AI-powered humanitarian platform connecting those who need help with those who can provide it - for humans and animals alike.*
+*Humanitarian AI platform connecting those who need help with those who can provide it - powered by artificial intelligence for maximum impact.*
 
-## 🤝 Introduction
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![GitHub](https://github.com/Mlaiel/ia2good)](https://github.com/Mlaiel/ia2good)
 
-SolidarityMap-AI is an open-source humanitarian platform that transforms compassion into action. By enabling anyone to mark locations on a map where homeless individuals or stray animals need assistance, we create a real-time network of solidarity. Nearby volunteers receive instant notifications and can provide immediate help - whether it's food, blankets, medical care, or simply human kindness.
+## 🎯 Mission
 
-Built on principles of **dignity**, **respect**, and **inclusivity**, SolidarityMap-AI bridges the gap between those in need and those willing to help, fostering communities where no one - human or animal - is left behind.
+**IA2GOOD** is an open-source humanitarian AI platform that transforms compassion into action. We leverage artificial intelligence to:
 
-## ✨ Key Features (MVP)
+- 🔍 **Identify & Classify** humanitarian cases (homeless assistance, animal rescue, emergency situations)
+- 🤝 **Match Volunteers** intelligently with cases based on skills, location, and availability
+- 📍 **Geolocate Needs** in real-time using advanced mapping and PostGIS
+- 📊 **Track Impact** with comprehensive analytics and reporting
+- 🚨 **Notify Instantly** nearby volunteers who can provide immediate help
+- 🌐 **Operate Globally** with multi-language support and local community focus
 
-### 📍 Add a Case
-- Mark GPS location with precision
-- Add descriptive notes about the situation
-- Optional photo upload for better context
-- Anonymous reporting to protect privacy
+Built on principles of **dignity**, **respect**, and **inclusivity**, IA2GOOD bridges the gap between those in need and those willing to help, fostering communities where no one - human or animal - is left behind.
 
-### 📂 Comprehensive Categories
+## 🌟 Why IA2GOOD?
 
-**For Humans:**
-- 🍲 Food & Water
-- 🧥 Blankets & Clothing
-- 💊 Medicine & Healthcare
-- 🏠 Shelter Information
-- 🆘 Emergency Assistance
+Traditional humanitarian efforts often struggle with:
+- ❌ Inefficient volunteer coordination
+- ❌ Lack of real-time information
+- ❌ Poor case prioritization
+- ❌ Limited geographical coverage
+- ❌ No impact measurement
 
-**For Animals:**
-- 🐾 Food & Water
-- 🏥 Medical Care
-- 🏡 Adoption Services
-- 🚨 Rescue Assistance
+**IA2GOOD solves this with AI:**
+- ✅ AI-powered case classification and urgency detection
+- ✅ Intelligent volunteer matching algorithms
+- ✅ Real-time geolocation and notifications
+- ✅ Predictive analytics for resource allocation
+- ✅ Comprehensive impact tracking and reporting
 
-### 🔔 Smart Notifications
-- Real-time alerts for nearby volunteers
-- Customizable radius settings
-- Priority-based notifications
+## ✨ Key Features
 
-### 📊 Status Tracking
-- Live status updates: "Pending" → "In Progress" → "Helped"
-- Volunteer coordination tools
-- Impact statistics and reporting
+### 🧠 AI-Powered Case Management
+- Automatic case classification (food, shelter, medical, animal rescue, etc.)
+- Urgency level detection using NLP
+- Duplicate case detection
+- Case clustering for coordinated responses
 
-### ♿ Accessibility First
-- **For Blind Users:** Complete voice narration and screen reader support
-- **For Deaf Users:** Visual alerts and comprehensive captions
-- **Universal Design:** High contrast modes, adjustable text sizes, simple navigation
+### 🎯 Smart Volunteer Matching
+- Skill-based matching (medical, language, transportation, etc.)
+- Location-based prioritization (nearest volunteers first)
+- Availability tracking and scheduling
+- Volunteer reputation and reliability scoring
 
-### 🌐 Multilingual Support
-- Available in multiple languages
-- Local dialect support
-- Community-driven translations
+### 📍 Geolocation & Mapping
+- Interactive map with case markers
+- Real-time volunteer proximity tracking
+- Geofencing for instant notifications
+- Route optimization for multi-case assistance
 
-## 🚀 Getting Started
+### 📊 Impact Analytics
+- Cases resolved statistics
+- Volunteer activity tracking
+- Response time metrics
+- Community impact reports
+- Export capabilities for funding reports
+
+### 🔔 Real-time Notifications
+- Push notifications for nearby cases
+- SMS alerts for urgent situations
+- Email digests for weekly summaries
+- In-app notification center
+
+### 🌍 Multi-language Support
+- English, French, German, Spanish, Arabic, Chinese
+- Auto-translation for case descriptions
+- Culturally sensitive interfaces
+
+## 🏗️ Architecture
+
+IA2GOOD is designed as a **modular microservice** ready to integrate into larger platforms:
+
+```
+ia2good/
+├── backend/          # FastAPI + SQLAlchemy + PostGIS
+├── frontend/         # React + TypeScript + Mapbox
+├── database/         # PostgreSQL migrations
+├── ai-agents/        # NLP, classification, matching algorithms
+├── docker/           # Container orchestration
+└── docs/             # API documentation
+```
+
+### Tech Stack
+
+**Backend:**
+- FastAPI (Python 3.11+)
+- SQLAlchemy ORM
+- PostgreSQL + PostGIS
+- Redis for caching
+- Celery for async tasks
+
+**Frontend:**
+- React 18 + TypeScript
+- Vite build system
+- Tailwind CSS + shadcn/ui
+- Mapbox GL JS
+- React Query
+
+**AI/ML:**
+- spaCy for NLP
+- scikit-learn for classification
+- TensorFlow for image analysis
+- OpenAI API integration (optional)
+
+**Infrastructure:**
+- Docker + Docker Compose
+- Kubernetes ready
+- GitHub Actions CI/CD
+- Prometheus + Grafana monitoring
+
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- npm or yarn
-- Git
+- Node.js 18+
+- Python 3.11+
+- PostgreSQL 14+ with PostGIS
+- Docker (optional)
 
-### Installation
+### Development Setup
 
-1. Clone the repository:
 ```bash
-git clone https://github.com/Mlaiel/solidaritymap.git
-cd solidaritymap
-```
+# Clone repository
+git clone https://github.com/Mlaiel/ia2good.git
+cd ia2good
 
-2. Install dependencies:
-```bash
+# Frontend setup
 npm install
-# or
-yarn install
-```
-
-3. Set up environment variables:
-```bash
-cp .env.example .env
-# Edit .env with your configuration
-```
-
-4. Run the development server:
-```bash
 npm run dev
-# or
-yarn dev
+
+# Backend setup (in another terminal)
+cd backend
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn main:app --reload
+
+# Database setup
+cd database
+alembic upgrade head
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
+### Using Docker
 
-The platform is **free**, **open-source**, and designed **mobile-first** to ensure accessibility for all users, regardless of their device.
+```bash
+docker-compose up -d
+```
 
-## 🤲 Contribution Guidelines
+Access the application at `http://localhost:5173`
 
-We believe in the power of global collaboration! SolidarityMap-AI welcomes contributions from:
+## 📖 Documentation
 
-- 👨‍💻 **Developers:** Code improvements, bug fixes, new features
-- 🏢 **NGOs:** Field testing, feedback, local implementation
-- 🐕 **Animal Shelters:** Specialized features for animal rescue
-- 🙋 **Volunteers:** Testing, translations, community outreach
-- 🎨 **Designers:** UI/UX improvements, accessibility enhancements
+- [Integration Guide](./INTEGRATION_IACHERIE.md) - How to integrate with existing platforms
+- [API Documentation](./docs/api.md) - Complete API reference
+- [Database Schema](./docs/schema.md) - Database structure
+- [AI Agents Guide](./docs/ai-agents.md) - AI configuration
 
-### How to Contribute
+## 🤝 Contributing
 
+We welcome contributions! See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+
+### Development Workflow
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-Please read our [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+## 🛡️ Security
 
-## ⚖️ Ethics & Disclaimer
+Security is paramount. See [SECURITY.md](./SECURITY.md) for:
+- Vulnerability reporting process
+- Security best practices
+- Data privacy guidelines
 
-### Our Commitment
-- **Dignity First:** Every interaction must respect the dignity of those we serve
-- **Privacy Protected:** No personal identifiers are collected; all reports are anonymized
-- **Complementary Service:** SolidarityMap-AI supplements, not replaces, official emergency services
+## 📊 Impact
 
-### Important Notice
-This platform is designed for community solidarity and mutual aid. For life-threatening emergencies, always contact official emergency services immediately.
+Since launch (coming soon):
+- 🎯 **Cases Resolved:** TBD
+- 🤝 **Active Volunteers:** TBD
+- 🌍 **Cities Covered:** TBD
+- ⏱️ **Avg Response Time:** TBD
 
-### Data Privacy
-- All location data is anonymized
-- No personal information is stored without explicit consent
-- Users can delete their data at any time
-- Full compliance with GDPR and privacy regulations
+## 🌐 Domains
 
-## 📜 License & Intellectual Property
+- **Main:** [ia2good.com](https://ia2good.com)
+- **Europe:** [ia2good.de](https://ia2good.de)
+- **Info Hub:** [ia2good.info](https://ia2good.info)
+- **Marketplace:** [ia2good.store](https://ia2good.store)
 
-### Non-Commercial License
+## 📱 Social Media
 
-**This project is non-commercial by default. You are not allowed to sell or use this technology for profit without purchasing a commercial license from the owner.**
+Follow our journey:
+- **X/Twitter:** #IA2GOOD #AIforGood #HumanitarianAI
+- **LinkedIn:** Coming soon
+- **GitHub:** [@Mlaiel/ia2good](https://github.com/Mlaiel/ia2good)
 
-- **Owner:** Fahed Mlaiel
-- **Contact:** mlaiel@live.de
+## 📄 License
 
-### Attribution Requirements
+MIT License - See [LICENSE](./LICENSE) for details.
 
-**Mandatory attribution to Fahed Mlaiel is required in all copies, forks, and derivatives.**
+## 🙏 Acknowledgments
 
-All copies, modifications, or derivative works must include:
-```
-SolidarityMap-AI - Created by Fahed Mlaiel
-Original source: https://github.com/Mlaiel/solidaritymap
-Contact: mlaiel@live.de
-```
+Built with ❤️ by the open-source community.
 
-### Commercial Use
-
-Organizations wishing to use SolidarityMap-AI for commercial purposes must obtain a paid license from Fahed Mlaiel. Please contact mlaiel@live.de for licensing inquiries.
-
-### Open Source Components
-
-This project may include open-source components with their own licenses. Please review the `LICENSES` folder for complete information.
-
-## 📞 Contact & Community
-
-### Get Involved
-
-- **Email:** mlaiel@live.de
-- **GitHub:** [https://github.com/Mlaiel/solidaritymap](https://github.com/Mlaiel/solidaritymap)
-- **Discussions:** Join our [GitHub Discussions](https://github.com/Mlaiel/solidaritymap/discussions)
-
-### For Organizations
-
-We encourage NGOs, volunteer groups, and local communities to:
-- Adopt the platform for their regions
-- Contribute local knowledge and features
-- Share success stories and best practices
-- Help us expand to new communities
-
-### Support
-
-If you encounter any issues or have suggestions, please:
-1. Check our [FAQ](docs/FAQ.md)
-2. Search existing [Issues](https://github.com/Mlaiel/solidaritymap/issues)
-3. Create a new issue if needed
+Special thanks to:
+- Contributors and volunteers worldwide
+- AI/ML researchers advancing humanitarian tech
+- Communities trusting us to help their neighbors
 
 ---
 
-*"In a world where you can be anything, be kind."*
+**Together, we use AI to create a more compassionate world. 🌍🤖❤️**
 
-Together, we can create a world where technology serves humanity's highest calling - caring for one another. Join us in building bridges of solidarity, one act of kindness at a time.
+*"Technology at the service of humanity"*
 
-**#AI4Good #Solidarity #OpenSource #Humanitarian #AnimalWelfare**

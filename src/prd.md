@@ -4,7 +4,7 @@
  * Notice: Attribution to Fahed Mlaiel is mandatory in all copies, forks, and derivatives.
  */
 
-# SolidarityMap-AI Product Requirements Document
+# IA2GOOD-AI Product Requirements Document
 
 ## Core Purpose & Success
 

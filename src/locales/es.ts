@@ -53,7 +53,7 @@ const es: Translations = {
   },
   
   header: {
-    title: 'SolidarityMap',
+    title: 'IA2GOOD',
     subtitle: 'Plataforma de cuidado comunitario',
     totalCases: 'Total de casos',
     helped: 'Ayudados',
@@ -79,13 +79,13 @@ const es: Translations = {
     beAccurateDesc: 'Proporcionar descripciones claras y factuales de la asistencia necesaria',
     emergencyFirst: 'Emergencia primero:',
     emergencyFirstDesc: 'Para situaciones que amenacen la vida, llame a los servicios de emergencia inmediatamente',
-    aboutSolidarityMap: 'Acerca de SolidarityMap-AI',
-    aboutSolidarityMapDesc: 'Una plataforma impulsada por la comunidad que conecta a quienes necesitan ayuda con voluntarios listos para asistir. Construyendo solidaridad a través de tecnología compasiva.',
+    aboutIA2GOOD: 'Acerca de IA2GOOD',
+    aboutIA2GOODDesc: 'Una plataforma impulsada por la comunidad que conecta a quienes necesitan ayuda con voluntarios listos para asistir. Construyendo solidaridad a través de tecnología compasiva.',
     emergencyNotice: 'Aviso de Emergencia',
     emergencyNoticeDesc: 'Para emergencias que amenacen la vida, siempre contacte primero a los servicios de emergencia locales. Esta plataforma complementa pero no reemplaza la respuesta de emergencia profesional.',
     openSource: 'Código Abierto',
     attributionRequired: 'Se requiere atribución en todas las copias, forks y derivados. Gratis para uso no comercial.',
-    copyright: 'SolidarityMap-AI © 2024 - Construyendo comunidad a través de tecnología compasiva'
+    copyright: 'IA2GOOD © 2024 - Construyendo comunidad a través de tecnología compasiva'
   },
 
   cases: {
@@ -278,7 +278,7 @@ const es: Translations = {
   },
   
   footer: {
-    about: 'Acerca de SolidarityMap-AI',
+    about: 'Acerca de IA2GOOD',
     aboutDesc: 'Una plataforma impulsada por la comunidad que conecta a quienes necesitan ayuda con voluntarios listos para asistir. Construyendo solidaridad a través de tecnología compasiva.',
     emergency: 'Aviso de Emergencia',
     emergencyDesc: 'Para emergencias que ponen en peligro la vida, siempre contactar primero a los servicios de emergencia locales. Esta plataforma complementa pero no reemplaza la respuesta de emergencia profesional.',
@@ -286,7 +286,7 @@ const es: Translations = {
     owner: 'Propietario:',
     contact: 'Contacto:',
     attribution: 'Atribución requerida en todas las copias, forks y derivados. Gratis para uso no comercial.',
-    copyright: 'SolidarityMap-AI © 2024 - Construyendo comunidad a través de tecnología compasiva',
+    copyright: 'IA2GOOD © 2024 - Construyendo comunidad a través de tecnología compasiva',
   },
   
   quickStart: {
@@ -295,7 +295,7 @@ const es: Translations = {
     forPeople: 'Para Personas:',
     forAnimals: 'Para Animales:',
     quickStartGuide: 'Guía de Inicio Rápido',
-    howItWorks: 'Cómo funciona SolidarityMap-AI',
+    howItWorks: 'Cómo funciona IA2GOOD',
     steps: {
       seeNeedsHelp: '¿Ves a alguien que necesita ayuda?',
       seeNeedsHelpDesc: 'Si encuentras a alguien sin hogar o un animal callejero que necesita asistencia',

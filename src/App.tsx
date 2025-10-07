@@ -149,8 +149,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    console.log('SolidarityMap-AI initialized')
-    toast.success('SolidarityMap-AI ready to help build community')
+    console.log('IA2GOOD initialized')
+    toast.success('IA2GOOD ready to help build community')
   }, [])
 
   return (
@@ -470,10 +470,10 @@ export default function App() {
             <div className="space-y-3">
               <h3 className="font-semibold flex items-center gap-2">
                 <Heart className="text-primary" size={18} />
-                {t('app.aboutSolidarityMap')}
+                {t('app.aboutIA2GOOD')}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {t('app.aboutSolidarityMapDesc')}
+                {t('app.aboutIA2GOODDesc')}
               </p>
             </div>
 
@@ -505,7 +505,7 @@ export default function App() {
           
           <div className="flex items-center justify-between">
             <div className="text-center text-xs text-muted-foreground">
-              SolidarityMap-AI © 2024 - Building community through compassionate technology
+              IA2GOOD © 2024 - Building community through compassionate technology
             </div>
             <DebugInfo cases={cases || []} onDataReset={() => setCases([])} />
           </div>

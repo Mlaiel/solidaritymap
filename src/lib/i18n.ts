@@ -62,8 +62,8 @@ export interface Translations {
     beAccurateDesc: string;
     emergencyFirst: string;
     emergencyFirstDesc: string;
-    aboutSolidarityMap: string;
-    aboutSolidarityMapDesc: string;
+    aboutIA2GOOD: string;
+    aboutIA2GOODDesc: string;
     emergencyNotice: string;
     emergencyNoticeDesc: string;
     openSource: string;

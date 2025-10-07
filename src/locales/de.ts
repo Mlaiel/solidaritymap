@@ -53,13 +53,13 @@ const de: Translations = {
     beAccurateDesc: 'Geben Sie klare, sachliche Beschreibungen der benötigten Hilfe',
     emergencyFirst: 'Notfall zuerst:',
     emergencyFirstDesc: 'Bei lebensbedrohlichen Situationen rufen Sie sofort den Notdienst',
-    aboutSolidarityMap: 'Über SolidarityMap-AI',
-    aboutSolidarityMapDesc: 'Eine gemeinschaftsbasierte Plattform, die Hilfsbedürftige mit hilfsbereiten Freiwilligen verbindet. Solidarität durch mitfühlende Technologie aufbauen.',
+    aboutIA2GOOD: 'Über IA2GOOD',
+    aboutIA2GOODDesc: 'Eine gemeinschaftsbasierte Plattform, die Hilfsbedürftige mit hilfsbereiten Freiwilligen verbindet. Solidarität durch mitfühlende Technologie aufbauen.',
     emergencyNotice: 'Notfallhinweis',
     emergencyNoticeDesc: 'Bei lebensbedrohlichen Notfällen wenden Sie sich immer zuerst an den örtlichen Notdienst. Diese Plattform ergänzt den professionellen Notdienst, ersetzt ihn aber nicht.',
     openSource: 'Open Source',
     attributionRequired: 'Nennung in allen Kopien, Forks und Derivaten erforderlich. Kostenlos für nicht-kommerzielle Nutzung.',
-    copyright: 'SolidarityMap-AI © 2024 - Gemeinschaft durch mitfühlende Technologie aufbauen'
+    copyright: 'IA2GOOD © 2024 - Gemeinschaft durch mitfühlende Technologie aufbauen'
   },
 
   cases: {
@@ -342,7 +342,7 @@ const de: Translations = {
     forPeople: 'Für Personen:',
     forAnimals: 'Für Tiere:',
     quickStartGuide: 'Schnellstart-Anleitung',
-    howItWorks: 'Wie SolidarityMap-AI funktioniert',
+    howItWorks: 'Wie IA2GOOD funktioniert',
     steps: {
       seeNeedsHelp: 'Sie sehen jemanden, der Hilfe braucht?',
       seeNeedsHelpDesc: 'Wenn Sie jemanden treffen, der obdachlos ist oder ein streundes Tier, das Hilfe braucht',

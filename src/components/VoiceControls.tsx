@@ -131,7 +131,7 @@ export function VoiceControls({ onVoiceInput, isListening = false, disabled = fa
       <Button
         variant="outline"
         size="sm"
-        onClick={() => speak('Welcome to SolidarityMap AI. Use voice commands to report assistance needs or navigate the app.')}
+        onClick={() => speak('Welcome to IA2GOOD. Use voice commands to report assistance needs or navigate the app.')}
         disabled={disabled}
         className="flex items-center gap-2"
         aria-label="Hear app description"

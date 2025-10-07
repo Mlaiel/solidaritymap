@@ -11,7 +11,7 @@ const projectRoot = process.env.PROJECT_ROOT || fileURLToPath(new URL('.', impor
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: process.env.NODE_ENV === 'production' ? '/solidaritymap/' : '/',
+  base: process.env.NODE_ENV === 'production' ? '/ia2good/' : '/',
   plugins: [
     react(),
     tailwindcss(),

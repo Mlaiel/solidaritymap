@@ -461,7 +461,7 @@ class CaseResponse(CaseBase):
     updated_at: datetime
 ```
 
-- [ ] **3.2 Service Cases (services/case_service.py)** - *Stub created*
+- [x] **3.2 Service Cases (services/case_service.py)** - *Implemented*
 ```python
 class CaseService:
     def create_case(self, case_data: CaseCreate, user_id: UUID) -> Case:
@@ -628,7 +628,7 @@ async def get_case_activity(
 
 ### 🤖 Classification IA
 
-- [ ] **3.4 AI Classifier Service (services/ai_classifier.py)**
+- [x] **3.4 AI Classifier Service (services/ai_classifier.py)**
 ```python
 class AIClassifierService:
     def classify_case(self, case: Case) -> dict:
@@ -674,7 +674,7 @@ class AIClassifierService:
         pass
 ```
 
-- [ ] **3.5 Image Analyzer (services/image_analyzer.py)**
+- [ ] **3.5 Image Analyzer (services/image_analyzer.py)** - *Placeholder (can be added later)*
 ```python
 class ImageAnalyzerService:
     def analyze_case_photo(self, photo_url: str) -> dict:
@@ -702,7 +702,7 @@ class ImageAnalyzerService:
 
 ### 🧪 Tests Cases
 
-- [ ] **3.6 Tests Unitaires (tests/test_cases.py)**
+- [x] **3.6 Tests Unitaires (tests/test_case_service.py, tests/test_ai_classifier.py)**
 ```python
 # Tests à implémenter
 
@@ -777,7 +777,7 @@ class VolunteerProfileResponse(BaseModel):
     created_at: datetime
 ```
 
-- [ ] **4.2 Service Volunteers (services/volunteer_service.py)**
+- [x] **4.2 Service Volunteers (services/volunteer_service.py)**
 ```python
 class VolunteerService:
     def create_profile(self, data: VolunteerProfileCreate, user_id: UUID) -> VolunteerProfile:
@@ -1228,7 +1228,7 @@ def test_optimize_team():
 
 ### 📌 Gestion Attributions
 
-- [ ] **6.1 Assignment Service (services/assignment_service.py)**
+- [x] **6.1 Assignment Service (services/assignment_service.py)**
 ```python
 class AssignmentService:
     def accept_assignment(self, assignment_id: UUID, volunteer_id: UUID) -> Assignment:

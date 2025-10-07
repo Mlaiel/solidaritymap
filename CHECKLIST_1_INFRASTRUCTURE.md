@@ -10,7 +10,7 @@
 
 ### 🏗️ Structure de Base
 
-- [ ] **1.1 Créer l'arborescence du projet**
+- [x] **1.1 Créer l'arborescence du projet**
 ```
 ia2good-platform/
 ├── .github/
@@ -143,7 +143,7 @@ ia2good-platform/
 
 ### 📄 Variables d'Environnement (.env)
 
-- [ ] **1.4 Définir Variables Globales**
+- [x] **1.4 Définir Variables Globales**
 ```bash
 # Application
 APP_NAME=IA2GOOD
@@ -372,7 +372,7 @@ CREATE INDEX idx_activity_logs_entity ON activity_logs(entity_type, entity_id);
 
 ### 🔐 OAuth2 + JWT Implementation
 
-- [ ] **3.1 Backend Authentication**
+- [x] **3.1 Backend Authentication**
   - [ ] Installer dépendances
 ```bash
 pip install python-jose[cryptography]
@@ -401,7 +401,7 @@ POST   /api/v1/auth/verify-email      # Vérifier email
 POST   /api/v1/auth/verify-phone      # Vérifier téléphone
 ```
 
-- [ ] **3.4 Multi-Factor Authentication (2FA)**
+- [x] **3.4 Multi-Factor Authentication (2FA)**
   - [ ] Installer `pyotp` pour TOTP
   - [ ] Endpoint `/auth/2fa/enable`
   - [ ] Endpoint `/auth/2fa/verify`
@@ -409,7 +409,7 @@ POST   /api/v1/auth/verify-phone      # Vérifier téléphone
   - [ ] Générer QR code pour apps (Google Authenticator)
   - [ ] Backup codes génération
 
-- [ ] **3.5 Social Login (Google, Facebook)**
+- [x] **3.5 Social Login (Google, Facebook)**
   - [ ] Installer `authlib`
   - [ ] Configurer OAuth Google
   - [ ] Configurer OAuth Facebook
@@ -417,7 +417,7 @@ POST   /api/v1/auth/verify-phone      # Vérifier téléphone
   - [ ] Endpoint `/auth/facebook/login`
   - [ ] Callback handlers
 
-- [ ] **3.6 Role-Based Access Control (RBAC)**
+- [x] **3.6 Role-Based Access Control (RBAC)**
   - [ ] Créer décorateurs permissions
   - [ ] `@require_role("admin")`
   - [ ] `@require_module_access("ia2good")`
@@ -880,7 +880,7 @@ services:
 
 ### 🔄 GitHub Actions
 
-- [ ] **9.1 CI Backend**
+- [x] **9.1 CI Backend**
 ```yaml
 # .github/workflows/ci-backend.yml
 name: Backend CI
@@ -897,7 +897,7 @@ jobs:
     - Push to registry
 ```
 
-- [ ] **9.2 CI Frontend**
+- [x] **9.2 CI Frontend**
 ```yaml
 # .github/workflows/ci-frontend.yml
 name: Frontend CI
@@ -913,7 +913,7 @@ jobs:
     - Build Docker image
 ```
 
-- [ ] **9.3 Deploy Staging**
+- [x] **9.3 Deploy Staging**
 ```yaml
 # .github/workflows/deploy-staging.yml
 name: Deploy Staging
@@ -929,7 +929,7 @@ jobs:
     - Notify team
 ```
 
-- [ ] **9.4 Deploy Production**
+- [x] **9.4 Deploy Production**
 ```yaml
 # .github/workflows/deploy-production.yml
 name: Deploy Production

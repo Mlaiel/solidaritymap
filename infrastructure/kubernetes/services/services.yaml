@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ia2good-backend
+  namespace: ia2good-production
+  labels:
+    app: ia2good-backend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http
+  selector:
+    app: ia2good-backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: guardian-backend
+  namespace: ia2good-production
+  labels:
+    app: guardian-backend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8002
+    targetPort: 8002
+    protocol: TCP
+    name: http
+  selector:
+    app: guardian-backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eduverify-backend
+  namespace: ia2good-production
+  labels:
+    app: eduverify-backend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8003
+    targetPort: 8003
+    protocol: TCP
+    name: http
+  selector:
+    app: eduverify-backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: ia2good-production
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  ports:
+  - port: 5432
+    targetPort: 5432
+    protocol: TCP
+    name: postgres
+  selector:
+    app: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: ia2good-production
+  labels:
+    app: redis
+spec:
+  type: ClusterIP
+  ports:
+  - port: 6379
+    targetPort: 6379
+    protocol: TCP
+    name: redis
+  selector:
+    app: redis

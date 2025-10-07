@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ia2good-config
+  namespace: ia2good-production
+data:
+  redis-url: "redis://redis:6379/0"
+  environment: "production"
+  log-level: "info"
+  enable-ia2good: "true"
+  enable-guardian: "true"
+  enable-eduverify: "true"
+  enable-medcare: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: ia2good-production
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    
+    scrape_configs:
+      - job_name: 'ia2good-backend'
+        static_configs:
+          - targets: ['ia2good-backend:8000']
+      
+      - job_name: 'guardian-backend'
+        static_configs:
+          - targets: ['guardian-backend:8002']
+      
+      - job_name: 'eduverify-backend'
+        static_configs:
+          - targets: ['eduverify-backend:8003']
+      
+      - job_name: 'postgres-exporter'
+        static_configs:
+          - targets: ['postgres-exporter:9187']
+      
+      - job_name: 'redis-exporter'
+        static_configs:
+          - targets: ['redis-exporter:9121']

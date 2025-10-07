@@ -1,0 +1,172 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ia2good-backend
+  namespace: ia2good-production
+  labels:
+    app: ia2good-backend
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: ia2good-backend
+  template:
+    metadata:
+      labels:
+        app: ia2good-backend
+        version: v1
+    spec:
+      containers:
+      - name: backend
+        image: ghcr.io/mlaiel/ia2good:latest
+        ports:
+        - containerPort: 8000
+          name: http
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: ia2good-config
+              key: redis-url
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: secret-key
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guardian-backend
+  namespace: ia2good-production
+  labels:
+    app: guardian-backend
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: guardian-backend
+  template:
+    metadata:
+      labels:
+        app: guardian-backend
+        version: v1
+    spec:
+      containers:
+      - name: backend
+        image: ghcr.io/mlaiel/ia2good-guardian:latest
+        ports:
+        - containerPort: 8002
+          name: http
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: ia2good-config
+              key: redis-url
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8002
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduverify-backend
+  namespace: ia2good-production
+  labels:
+    app: eduverify-backend
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: eduverify-backend
+  template:
+    metadata:
+      labels:
+        app: eduverify-backend
+        version: v1
+    spec:
+      containers:
+      - name: backend
+        image: ghcr.io/mlaiel/ia2good-eduverify:latest
+        ports:
+        - containerPort: 8003
+          name: http
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: ia2good-config
+              key: redis-url
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8003
+          initialDelaySeconds: 10
+          periodSeconds: 5

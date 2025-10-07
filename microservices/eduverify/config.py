@@ -1,0 +1,64 @@
+"""
+Configuration for EduVerify microservice
+"""
+import os
+from typing import Optional
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    """Application settings"""
+    
+    # Application
+    APP_NAME: str = "EduVerify"
+    APP_VERSION: str = "1.0.0"
+    DEBUG: bool = False
+    
+    # Database
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL",
+        "postgresql://user:password@localhost:5432/ia2good"
+    )
+    
+    # Security
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
+    # External APIs
+    OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
+    ANTHROPIC_API_KEY: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
+    GOOGLE_GEMINI_API_KEY: Optional[str] = os.getenv("GOOGLE_GEMINI_API_KEY")
+    
+    # Content Processing
+    MAX_FILE_SIZE_MB: int = 50
+    SUPPORTED_FILE_TYPES: list = [".pdf", ".docx", ".txt", ".mp3", ".wav", ".mp4", ".avi"]
+    
+    # Quiz Generation
+    DEFAULT_QUIZ_QUESTIONS: int = 10
+    MIN_QUIZ_QUESTIONS: int = 5
+    MAX_QUIZ_QUESTIONS: int = 50
+    QUIZ_QUALITY_THRESHOLD: float = 0.85
+    
+    # Fact-Checking
+    FACT_CHECK_CONFIDENCE_THRESHOLD: float = 0.70
+    MIN_SOURCES_REQUIRED: int = 2
+    FACT_CHECK_PRECISION_TARGET: float = 0.92
+    
+    # Language Support
+    SUPPORTED_LANGUAGES: int = 100  # Target
+    DEFAULT_LANGUAGE: str = "fr"
+    
+    # Live Lecture
+    LIVE_TRANSCRIPTION_LATENCY_TARGET: float = 3.0  # seconds
+    LIVE_FACT_CHECK_ENABLED: bool = True
+    
+    # Storage
+    UPLOAD_FOLDER: str = os.getenv("UPLOAD_FOLDER", "/tmp/uploads")
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+
+settings = Settings()

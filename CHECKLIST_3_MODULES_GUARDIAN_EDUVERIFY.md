@@ -1,0 +1,1140 @@
+# ✅ CHECKLIST 3: MODULES GUARDIAN + EDUVERIFY
+## Guardian (Accessibilité) + EduVerify (Éducation IA)
+
+> **Prérequis**: Infrastructure OK + Module IA2GOOD OK  
+> **Objectif**: Assistant protection sourds/malentendants + Plateforme éducative IA
+
+---
+
+# 🛡️ MODULE 2: GUARDIAN-AGENT (Protection & Accessibilité)
+
+## 🎯 SCÉNARIOS D'UTILISATION MÉTIER
+
+### Scénario 1: Détection Danger Automatique
+```
+1. Sophie (sourde) marche dans la rue
+2. Guardian app active en arrière-plan
+3. Voiture klaxonne derrière elle
+4. IA détecte: Type=véhicule, Urgence=HIGH
+5. Écran flash rouge + vibration intense
+6. Message: "⚠️ VÉHICULE PROCHE"
+7. Sophie se retourne à temps
+8. Incident enregistré dans historique
+```
+
+### Scénario 2: SOS d'Urgence
+```
+1. Marc (malentendant) en danger
+2. Triple tap sur bouton power → SOS
+3. Countdown 10 secondes (annulable)
+4. Si pas annulé → Dispatch automatique
+5. SMS envoyé aux 3 contacts d'urgence:
+   "🆘 ALERTE! Marc a besoin d'aide
+   Localisation: [lien GPS]
+   Heure: 14:32"
+6. Appel automatique au 112 (option)
+7. Marc reçoit confirmation aide en route
+```
+
+### Scénario 3: Communication Facilitée
+```
+1. Emma veut parler à un commerçant
+2. Ouvre Guardian → Communication
+3. Commerçant parle: "Bonjour, que puis-je faire pour vous?"
+4. Speech-to-Text affiche en temps réel
+5. Emma tape: "Je cherche du pain complet"
+6. Text-to-Speech lit à voix haute
+7. Conversation fluide bidirectionnelle
+8. Historique sauvegardé si besoin
+```
+
+---
+
+## 📋 PHASE 1: SETUP GUARDIAN 
+
+### 🏗️ Structure Backend
+
+- [ ] **1.1 Créer Arborescence**
+```
+microservices/guardian-agent/
+├── __init__.py
+├── main.py
+├── config.py
+├── api/
+│   └── routes/
+│       ├── sos.py
+│       ├── hazards.py
+│       ├── contacts.py
+│       ├── communication.py
+│       └── accessibility.py
+├── models/
+│   ├── sos_alert.py
+│   ├── hazard_detection.py
+│   ├── emergency_contact.py
+│   └── accessibility_profile.py
+├── services/
+│   ├── audio_analyzer.py
+│   ├── hazard_classifier.py
+│   ├── emergency_dispatcher.py
+│   └── speech_processor.py
+├── ml_models/
+│   ├── hazard_detection_model.pkl
+│   └── sound_classifier.pkl
+└── tests/
+```
+
+### 🗄️ Database Schema
+
+- [ ] **1.2 Tables Guardian**
+```sql
+-- Profils Accessibilité
+CREATE TABLE guardian_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    hearing_level VARCHAR(20) NOT NULL CHECK (hearing_level IN ('deaf', 'hard_of_hearing', 'cochlear_implant')),
+    preferred_communication VARCHAR(20)[] DEFAULT '{"visual", "text"}',
+    haptic_feedback BOOLEAN DEFAULT true,
+    visual_alerts BOOLEAN DEFAULT true,
+    audio_alerts BOOLEAN DEFAULT false,
+    auto_sos BOOLEAN DEFAULT true,
+    sos_countdown INTEGER DEFAULT 10 CHECK (sos_countdown BETWEEN 5 AND 30),
+    emergency_contacts JSONB DEFAULT '[]',
+    medical_info TEXT,
+    accessibility_needs TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Alertes SOS
+CREATE TABLE guardian_sos_alerts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    location GEOGRAPHY(POINT, 4326),
+    address TEXT,
+    trigger_type VARCHAR(20) NOT NULL CHECK (trigger_type IN ('manual', 'fall_detection', 'panic_button', 'auto')),
+    status VARCHAR(20) DEFAULT 'triggered' CHECK (status IN ('triggered', 'countdown', 'dispatched', 'cancelled', 'resolved')),
+    countdown_seconds INTEGER,
+    dispatched_at TIMESTAMP,
+    cancelled_at TIMESTAMP,
+    resolved_at TIMESTAMP,
+    response_time INTERVAL,
+    contacts_notified JSONB DEFAULT '[]',
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Détections Dangers
+CREATE TABLE guardian_hazard_detections (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    hazard_type VARCHAR(50) NOT NULL,  -- vehicle, siren, alarm, dog_bark, breaking_glass, etc.
+    confidence FLOAT NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+    location GEOGRAPHY(POINT, 4326),
+    audio_sample_url TEXT,
+    user_feedback VARCHAR(20) CHECK (user_feedback IN ('correct', 'false_positive', 'missed', 'too_sensitive')),
+    feedback_comment TEXT,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Historique Communications
+CREATE TABLE guardian_communication_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type VARCHAR(20) NOT NULL CHECK (type IN ('speech_to_text', 'text_to_speech', 'translation')),
+    input_text TEXT,
+    output_text TEXT,
+    language_from VARCHAR(10),
+    language_to VARCHAR(10),
+    duration_ms INTEGER,
+    quality_score FLOAT,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Indexes
+CREATE INDEX idx_guardian_profiles_user ON guardian_profiles(user_id);
+CREATE INDEX idx_guardian_sos_user ON guardian_sos_alerts(user_id);
+CREATE INDEX idx_guardian_sos_status ON guardian_sos_alerts(status);
+CREATE INDEX idx_guardian_hazards_user ON guardian_hazard_detections(user_id);
+CREATE INDEX idx_guardian_hazards_type ON guardian_hazard_detections(hazard_type);
+CREATE INDEX idx_guardian_comm_user ON guardian_communication_log(user_id);
+```
+
+---
+
+## 📋 PHASE 2: SOS SYSTEM 
+
+### 🆘 Système SOS d'Urgence
+
+- [ ] **2.1 Backend SOS Service**
+```python
+class SOSService:
+    def trigger_sos(self, user_id: UUID, location: GeoPoint, trigger_type: str) -> SOSAlert:
+        """
+        Déclencher SOS
+        
+        Logique:
+        1. Créer alerte (status=countdown)
+        2. Démarrer countdown (10s default)
+        3. Afficher UI countdown (annulable)
+        4. Si timeout → dispatch automatique
+        5. Récupérer contacts d'urgence
+        6. Envoyer SMS + push à tous contacts
+        7. Envoyer localisation GPS
+        8. Option: appel auto 112
+        9. Update status=dispatched
+        10. Log alerte
+        """
+        pass
+    
+    def cancel_sos(self, alert_id: UUID) -> bool:
+        """Annuler SOS pendant countdown"""
+        pass
+    
+    def dispatch_sos(self, alert_id: UUID) -> dict:
+        """
+        Dispatch SOS vers contacts
+        
+        Message SMS template:
+        🆘 ALERTE URGENCE Guardian
+        {user_name} a déclenché une alerte SOS
+        📍 Localisation: {google_maps_link}
+        ⏰ Heure: {timestamp}
+        📞 Contactez immédiatement
+        """
+        pass
+    
+    def resolve_sos(self, alert_id: UUID) -> SOSAlert:
+        """Marquer SOS comme résolu"""
+        pass
+```
+
+- [ ] **2.2 Routes API SOS**
+```python
+@router.post("/guardian/sos/trigger")
+async def trigger_sos(
+    sos_data: SOSTrigger,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Déclencher SOS manuel ou auto"""
+    pass
+
+@router.put("/guardian/sos/{alert_id}/cancel")
+async def cancel_sos(
+    alert_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Annuler SOS"""
+    pass
+
+@router.get("/guardian/sos/status")
+async def get_sos_status(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """État SOS actuel (pour UI)"""
+    pass
+```
+
+- [ ] **2.3 Tests SOS**
+```python
+def test_trigger_sos():
+    """SOS déclenché correctement"""
+    pass
+
+def test_sos_countdown():
+    """Countdown fonctionne"""
+    pass
+
+def test_cancel_sos():
+    """Annulation pendant countdown"""
+    pass
+
+def test_dispatch_sos():
+    """Contacts notifiés"""
+    pass
+
+def test_sos_location():
+    """GPS partagé correctement"""
+    pass
+```
+
+---
+
+## 📋 PHASE 3: HAZARD DETECTION 
+
+### 🎧 Détection Dangers Audio (IA)
+
+- [ ] **3.1 Audio Analyzer Service**
+```python
+class AudioAnalyzerService:
+    def __init__(self):
+        self.model = load_model('hazard_detection_model.pkl')
+        self.classes = [
+            'vehicle_horn', 'siren', 'alarm', 'dog_bark',
+            'breaking_glass', 'scream', 'door_knock', 'phone_ring'
+        ]
+    
+    def analyze_audio_realtime(self, audio_stream) -> dict:
+        """
+        Analyse audio temps réel
+        
+        Logique:
+        1. Capture audio (Web Audio API frontend)
+        2. Envoyer chunk (1s) vers backend
+        3. Preprocessing (normalisation, filtrage)
+        4. Feature extraction (MFCC)
+        5. Classification ML (CNN + RNN)
+        6. Si danger détecté (confidence > 0.7)
+           → Retourner {type, confidence, urgency}
+        7. Sinon background noise
+        """
+        pass
+    
+    def classify_hazard(self, audio_features) -> Tuple[str, float]:
+        """Classification ML du danger"""
+        pass
+    
+    def determine_urgency(self, hazard_type: str, confidence: float) -> str:
+        """
+        Déterminer niveau urgence
+        
+        HIGH: vehicle_horn, siren (proche), breaking_glass
+        MEDIUM: alarm, dog_bark, scream
+        LOW: door_knock, phone_ring
+        """
+        pass
+```
+
+- [ ] **3.2 Hazard Classifier ML**
+```python
+# Entraînement modèle
+class HazardClassifier:
+    def train_model(self, audio_dataset):
+        """
+        Entraîner modèle CNN
+        
+        Dataset:
+        - Urban Sound 8K
+        - ESC-50 (Environmental Sound Classification)
+        - Custom sounds (1000+ samples chaque classe)
+        
+        Architecture:
+        - Conv1D layers (128, 256, 512 filters)
+        - MaxPooling
+        - LSTM (256 units)
+        - Dense (len(classes))
+        - Softmax activation
+        
+        Accuracy cible: >90%
+        """
+        pass
+    
+    def evaluate_model(self, test_set):
+        """Évaluer précision"""
+        pass
+```
+
+- [ ] **3.3 Routes API Hazard Detection**
+```python
+@router.post("/guardian/hazards/detect")
+async def detect_hazard(
+    audio_chunk: UploadFile,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Analyser audio chunk
+    
+    Response:
+    {
+        "hazard_detected": true,
+        "hazard_type": "vehicle_horn",
+        "confidence": 0.92,
+        "urgency": "HIGH",
+        "alert_message": "⚠️ VÉHICULE PROCHE"
+    }
+    """
+    pass
+
+@router.get("/guardian/hazards/history")
+async def get_hazard_history(
+    start_date: Optional[datetime] = None,
+    hazard_type: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Historique détections"""
+    pass
+
+@router.put("/guardian/hazards/{detection_id}/feedback")
+async def provide_feedback(
+    detection_id: UUID,
+    feedback: HazardFeedback,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Feedback utilisateur
+    
+    Utilisé pour améliorer modèle:
+    - False positive → Réentraînement
+    - Missed detection → Ajouter exemples
+    - Too sensitive → Ajuster threshold
+    """
+    pass
+```
+
+- [ ] **3.4 Frontend Alert System**
+```typescript
+// components/HazardAlert.tsx
+// Alertes visuelles + haptiques
+
+interface HazardAlertProps {
+    hazard: Hazard;
+    urgency: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+// HIGH urgency:
+// - Fullscreen flash rouge
+// - Vibration pattern intense (200ms, 100ms pause, 200ms)
+// - Icon danger + message grand
+// - Audio alert (si activé dans préférences)
+
+// MEDIUM urgency:
+// - Top banner orange
+// - Vibration simple (100ms)
+// - Icon warning + message
+
+// LOW urgency:
+// - Small notification
+// - Vibration légère (50ms)
+// - Icon info
+```
+
+- [ ] **3.5 Tests Hazard Detection**
+```python
+def test_detect_vehicle_horn():
+    """Détecte klaxon >90% accuracy"""
+    pass
+
+def test_detect_siren():
+    """Détecte sirène ambulance/police"""
+    pass
+
+def test_false_positive_rate():
+    """False positives <10%"""
+    pass
+
+def test_realtime_latency():
+    """Latence <500ms"""
+    pass
+
+def test_battery_consumption():
+    """Consommation batterie raisonnable"""
+    pass
+```
+
+---
+
+## 📋 PHASE 4: COMMUNICATION TOOLS 
+
+### 💬 Speech ↔ Text Bidirectionnel
+
+- [ ] **4.1 Speech Processor Service**
+```python
+class SpeechProcessorService:
+    def speech_to_text(self, audio_file, language: str = 'fr-FR') -> dict:
+        """
+        Transcription audio → texte
+        
+        APIs disponibles:
+        1. Web Speech API (browser, gratuit, limité)
+        2. Google Speech-to-Text (payant, précis)
+        3. Whisper (OpenAI, open-source, très précis)
+        
+        Logique:
+        1. Recevoir audio
+        2. Détecter langue automatiquement (si non spécifiée)
+        3. Transcription
+        4. Post-processing (ponctuation, capitalisation)
+        5. Retourner texte + timestamps + confidence
+        """
+        pass
+    
+    def text_to_speech(self, text: str, language: str = 'fr-FR', voice: str = 'default') -> bytes:
+        """
+        Synthèse texte → audio
+        
+        APIs disponibles:
+        1. Web Speech Synthesis (browser)
+        2. Google Text-to-Speech
+        3. Amazon Polly
+        
+        Logique:
+        1. Recevoir texte
+        2. Normaliser (acronymes, nombres)
+        3. Synthèse voix naturelle
+        4. Retourner audio MP3/WAV
+        """
+        pass
+    
+    def translate_text(self, text: str, from_lang: str, to_lang: str) -> str:
+        """
+        Traduction automatique
+        
+        Use case: Communiquer avec touristes étrangers
+        """
+        pass
+```
+
+- [ ] **4.2 Routes API Communication**
+```python
+@router.post("/guardian/speech-to-text")
+async def speech_to_text(
+    audio: UploadFile,
+    language: Optional[str] = 'fr-FR',
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Transcription audio
+    
+    Response:
+    {
+        "text": "Bonjour, comment allez-vous?",
+        "confidence": 0.95,
+        "language": "fr-FR",
+        "duration_seconds": 2.5,
+        "timestamps": [
+            {"word": "Bonjour", "start": 0.0, "end": 0.8},
+            {"word": "comment", "start": 0.9, "end": 1.3},
+            ...
+        ]
+    }
+    """
+    pass
+
+@router.post("/guardian/text-to-speech")
+async def text_to_speech(
+    tts_request: TTSRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Synthèse vocale
+    
+    Body:
+    {
+        "text": "Je cherche du pain complet",
+        "language": "fr-FR",
+        "voice": "female",  # male, female, neutral
+        "speed": 1.0  # 0.5 - 2.0
+    }
+    
+    Response: Audio MP3
+    """
+    pass
+
+@router.post("/guardian/translate")
+async def translate_text(
+    translation: TranslationRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Traduction
+    
+    Body:
+    {
+        "text": "Hello, how can I help you?",
+        "from": "en",
+        "to": "fr"
+    }
+    
+    Response:
+    {
+        "translated_text": "Bonjour, comment puis-je vous aider?",
+        "from_language": "en",
+        "to_language": "fr",
+        "confidence": 0.98
+    }
+    """
+    pass
+```
+
+- [ ] **4.3 Frontend Communication Interface**
+```typescript
+// app/guardian/communication/page.tsx
+
+// Mode 1: Écoute Continue
+// - Microphone toujours actif
+// - Affichage transcription temps réel
+// - Historique conversation scrollable
+
+// Mode 2: Push-to-Talk
+// - Bouton "Appuyer pour parler"
+// - Enregistrement uniquement quand pressé
+// - Plus économe batterie
+
+// Mode 3: Text-to-Speech
+// - Zone texte pour taper
+// - Bouton "Lire à voix haute"
+// - Choix voix/vitesse
+
+// Features:
+// - Sauvegarde conversations
+// - Export PDF
+// - Partage
+// - Favoris phrases courantes
+```
+
+- [ ] **4.4 Tests Communication**
+```python
+def test_stt_french():
+    """STT français >95% accuracy"""
+    pass
+
+def test_stt_realtime():
+    """Latence <2s"""
+    pass
+
+def test_tts_quality():
+    """Voix naturelle, intelligible"""
+    pass
+
+def test_translation_accuracy():
+    """Traduction correcte >90%"""
+    pass
+
+def test_multi_speaker():
+    """Distinguer plusieurs locuteurs"""
+    pass
+```
+
+---
+
+## 📋 PHASE 5: FRONTEND GUARDIAN 
+
+### 🎨 Interface Utilisateur Accessible
+
+- [ ] **5.1 Dashboard Guardian**
+```typescript
+// app/guardian/page.tsx
+
+// Composants principaux:
+// 1. Bouton SOS central (grand, rouge, toujours visible)
+// 2. Indicateur détection active (vert = actif)
+// 3. Dernières alertes (liste 5 dernières)
+// 4. Statistiques personnelles
+// 5. Accès rapide contacts urgence
+
+// Design accessible:
+// - Contraste élevé (WCAG AAA)
+// - Icônes grandes et claires
+// - Texte lisible (min 18px)
+// - Pas de dépendance couleur seule
+// - Support mode sombre
+```
+
+- [ ] **5.2 Composant SOS Button**
+```typescript
+// components/SOSButton.tsx
+
+interface SOSButtonProps {
+    size?: 'large' | 'medium';
+    onTrigger: () => void;
+}
+
+// Features:
+// - Triple tap rapide = SOS instantané
+// - Long press 3s = SOS avec countdown
+// - Haptic feedback à chaque interaction
+// - Visual feedback (pulsation rouge)
+// - Accessible (ARIA labels)
+```
+
+- [ ] **5.3 Paramètres Accessibilité**
+```typescript
+// app/guardian/settings/page.tsx
+
+// Options configurables:
+// - Niveau audition (deaf, hard_of_hearing, cochlear_implant)
+// - Type alertes préférées (visual, haptic, audio)
+// - Intensité vibrations (1-10)
+// - Countdown SOS (5-30s)
+// - Contacts d'urgence (max 5)
+// - Sensibilité détection (low, medium, high)
+// - Auto-SOS (on/off)
+// - Partage localisation automatique
+
+// UI:
+// - Toggles grands
+// - Sliders visuels
+// - Preview alertes
+// - Test vibrations
+// - Test alertes visuelles
+```
+
+- [ ] **5.4 Historique Alertes**
+```typescript
+// components/AlertHistory.tsx
+
+// Timeline chronologique:
+// - Date/heure
+// - Type danger détecté
+// - Localisation (si disponible)
+// - Action prise (alerte visuelle, SOS, etc.)
+// - Feedback donné
+
+// Features:
+// - Filtres (type, date)
+// - Export CSV
+// - Statistiques (fréquence par type)
+// - Heatmap localisations dangereuses
+```
+
+- [ ] **5.5 Mode Haute Visibilité**
+```typescript
+// Toggle mode "Haute Visibilité"
+
+// Quand activé:
+// - Contraste maximum (noir/blanc)
+// - Texte 24px minimum
+// - Icônes 48px minimum
+// - Espacement généreux
+// - Pas d'animations
+// - Flashs plus intenses
+// - Vibrations plus fortes
+```
+
+- [ ] **5.6 Tests Accessibilité**
+```typescript
+// Tests WCAG 2.1 AA/AAA
+
+test('Contrast ratios meet WCAG AAA', () => {
+    // Ratio > 7:1 pour texte normal
+    // Ratio > 4.5:1 pour texte large
+});
+
+test('Screen reader compatible', () => {
+    // Tous éléments ont labels ARIA
+    // Navigation clavier complète
+    // Focus visible
+});
+
+test('Haptic feedback works', () => {
+    // Vibration API supported
+    // Patterns distincts par urgence
+});
+
+test('Visual alerts visible', () => {
+    // Flash fullscreen fonctionne
+    // Couleurs distinctes
+    // Pas de dépendance couleur seule
+});
+
+test('No audio dependency', () => {
+    // App utilisable sans audio
+    // Alternatives visuelles toujours présentes
+});
+```
+
+---
+
+## ✅ CHECKLIST VALIDATION GUARDIAN
+
+- [ ] **SOS system fonctionne parfaitement**
+- [ ] **Détection dangers >90% accuracy**
+- [ ] **Alertes visuelles + haptiques efficaces**
+- [ ] **STT/TTS fonctionnent bien**
+- [ ] **Interface 100% accessible (WCAG AA)**
+- [ ] **Tests batterie OK (<10% impact)**
+- [ ] **Tests utilisateurs sourds/malentendants validés**
+
+---
+
+# 📚 MODULE 3: EDUVERIFY INTERACTIVE (Éducation IA)
+
+## 🎯 SCÉNARIOS D'UTILISATION MÉTIER
+
+### Scénario 1: Génération Quiz Automatique
+```
+1. Professeur upload PDF cours (30 pages)
+2. Sélectionne: Difficulté=Medium, 20 questions, QCM
+3. IA analyse contenu (2 minutes)
+4. Génère quiz avec:
+   - 20 questions pertinentes
+   - 4 choix chaque (1 correct, 3 distracteurs)
+   - Explications réponses
+   - Références pages du cours
+5. Preview + édition si besoin
+6. Publication quiz
+7. Étudiants reçoivent notification
+```
+
+### Scénario 2: Fact-Checking Live Lecture
+```
+1. Professeur donne cours magistral
+2. Étudiante active "Live Fact-Check"
+3. Audio enregistré + transcription temps réel
+4. IA vérifie affirmations factuelles
+5. Détecte: "Napoléon est né en 1780" ← FAUX
+6. Alerte discrète: "⚠️ Erreur potentielle"
+7. Correction: "Né en 1769 (Corse)"
+8. Sources: Wikipedia + Britannica
+9. Rapport post-cours envoyé au prof
+```
+
+### Scénario 3: Apprentissage Personnalisé
+```
+1. Étudiant veut réviser "Photosynthèse"
+2. Upload texte/vidéo/URL
+3. IA adapte au niveau (détecté via historique)
+4. Génère quiz progressif:
+   - 5 questions faciles (concepts base)
+   - 5 moyennes (mécanismes)
+   - 5 difficiles (applications)
+5. Score: 12/15 (80%)
+6. IA identifie lacunes: "Cycle de Calvin"
+7. Recommande ressources supplémentaires
+8. Quiz de révision ciblé généré
+```
+
+---
+
+## 📋 PHASE 1: SETUP EDUVERIFY 
+
+### 🏗️ Structure Backend
+
+- [ ] **1.1 Créer Arborescence**
+```
+microservices/eduverify/
+├── __init__.py
+├── main.py
+├── config.py
+├── api/
+│   └── routes/
+│       ├── content.py
+│       ├── quizzes.py
+│       ├── fact_checking.py
+│       ├── explanations.py
+│       └── analytics.py
+├── models/
+│   ├── content.py
+│   ├── quiz.py
+│   ├── user_progress.py
+│   └── fact_check.py
+├── services/
+│   ├── content_processor.py
+│   ├── quiz_generator.py
+│   ├── fact_checker.py
+│   ├── explanation_generator.py
+│   └── language_adapter.py
+├── ml_models/
+│   ├── quiz_generation_prompts.json
+│   └── fact_check_model.pkl
+└── tests/
+```
+
+### 🗄️ Database Schema
+
+- [ ] **1.2 Tables EduVerify**
+```sql
+-- Contenus éducatifs
+CREATE TABLE eduverify_content (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    content_text TEXT,
+    content_type VARCHAR(20) NOT NULL CHECK (content_type IN ('text', 'url', 'pdf', 'video', 'audio')),
+    file_url TEXT,
+    subject VARCHAR(100),
+    topic VARCHAR(255),
+    language VARCHAR(10) DEFAULT 'fr',
+    dialect VARCHAR(50),
+    academic_level VARCHAR(20),  -- elementary, high_school, undergraduate, graduate, doctorate
+    processing_mode VARCHAR(20) DEFAULT 'standard' CHECK (processing_mode IN ('standard', 'live_lecture', 'real_time')),
+    ai_analysis JSONB DEFAULT '{}',  -- {topics, difficulty, key_concepts, entities}
+    word_count INTEGER,
+    processing_status VARCHAR(20) DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Quiz générés
+CREATE TABLE eduverify_quizzes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    content_id UUID REFERENCES eduverify_content(id) ON DELETE SET NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    subject VARCHAR(100),
+    topic VARCHAR(255),
+    difficulty VARCHAR(20) NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard', 'mixed')),
+    language VARCHAR(10) DEFAULT 'fr',
+    questions JSONB NOT NULL,  -- Array of questions
+    total_questions INTEGER NOT NULL,
+    total_points INTEGER,
+    time_limit_minutes INTEGER,
+    passing_score INTEGER DEFAULT 60,
+    professional_level VARCHAR(20),
+    is_public BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Progression utilisateurs
+CREATE TABLE eduverify_user_progress (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    quiz_id UUID NOT NULL REFERENCES eduverify_quizzes(id) ON DELETE CASCADE,
+    score FLOAT NOT NULL,  -- 0-100
+    points_earned INTEGER,
+    total_points INTEGER,
+    time_spent_seconds INTEGER,
+    answers JSONB NOT NULL,  -- {question_id: user_answer}
+    correct_answers INTEGER,
+    incorrect_answers INTEGER,
+    skipped_answers INTEGER,
+    completed_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(user_id, quiz_id, completed_at)  -- Permet plusieurs tentatives
+);
+
+-- Fact-checking résultats
+CREATE TABLE eduverify_fact_checks (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    content_id UUID REFERENCES eduverify_content(id) ON DELETE SET NULL,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    claim TEXT NOT NULL,
+    verdict VARCHAR(20) NOT NULL CHECK (verdict IN ('true', 'mostly_true', 'half_true', 'mostly_false', 'false', 'unverified')),
+    confidence FLOAT CHECK (confidence BETWEEN 0 AND 1),
+    sources JSONB DEFAULT '[]',  -- [{title, url, credibility_score, date}]
+    explanation TEXT NOT NULL,
+    context TEXT,
+    ai_reasoning TEXT,
+    human_verified BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Explications professionnelles
+CREATE TABLE eduverify_explanations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    topic VARCHAR(255) NOT NULL,
+    academic_level VARCHAR(20) NOT NULL,
+    field VARCHAR(100),
+    explanation TEXT NOT NULL,
+    simplified_explanation TEXT,
+    analogies TEXT[],
+    examples TEXT[],
+    references JSONB DEFAULT '[]',
+    language VARCHAR(10) DEFAULT 'fr',
+    upvotes INTEGER DEFAULT 0,
+    downvotes INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Indexes
+CREATE INDEX idx_eduverify_content_user ON eduverify_content(user_id);
+CREATE INDEX idx_eduverify_content_subject ON eduverify_content(subject);
+CREATE INDEX idx_eduverify_quizzes_content ON eduverify_quizzes(content_id);
+CREATE INDEX idx_eduverify_quizzes_user ON eduverify_quizzes(user_id);
+CREATE INDEX idx_eduverify_progress_user ON eduverify_user_progress(user_id);
+CREATE INDEX idx_eduverify_progress_quiz ON eduverify_user_progress(quiz_id);
+CREATE INDEX idx_eduverify_factchecks_content ON eduverify_fact_checks(content_id);
+```
+
+---
+
+## 📋 PHASE 2: CONTENT PROCESSING 
+
+### 📄 Upload & Traitement Multi-Format
+
+- [ ] **2.1 Content Processor Service**
+```python
+class ContentProcessorService:
+    def process_content(self, content: ContentUpload) -> Content:
+        """
+        Traitement contenu multi-format
+        
+        Logique par type:
+        
+        TEXT:
+        1. Validation longueur (min 100 mots)
+        2. Détection langue (langdetect)
+        3. Extraction topics (NLP)
+        4. Calcul difficulté (Flesch-Kincaid)
+        5. Entités nommées (spaCy)
+        
+        PDF:
+        1. Extraction texte (PyPDF2)
+        2. OCR si scannéé (Tesseract)
+        3. Préserver structure (titres, paragraphes)
+        4. Extraction images
+        5. Puis traitement comme TEXT
+        
+        VIDEO:
+        1. Extraction audio (FFmpeg)
+        2. Speech-to-text (Whisper)
+        3. Timestamps
+        4. Puis traitement comme TEXT
+        
+        AUDIO:
+        1. Speech-to-text (Whisper)
+        2. Timestamps
+        3. Puis traitement comme TEXT
+        
+        URL:
+        1. Web scraping (BeautifulSoup)
+        2. Extraction contenu principal (readability)
+        3. Puis traitement comme TEXT
+        """
+        pass
+    
+    def detect_language_and_dialect(self, text: str) -> Tuple[str, str]:
+        """
+        Détection langue + dialecte
+        
+        Support 100+ langues:
+        - Européennes: fr, en, de, es, it, pt, nl, etc.
+        - Asiatiques: zh, ja, ko, ar, hi, etc.
+        - Africaines: sw, ha, yo, etc.
+        
+        Dialectes régionaux:
+        - Français: France, Québec, Suisse, Belgique, Afrique
+        - Arabe: MSA, Égyptien, Marocain, etc.
+        """
+        pass
+    
+    def analyze_content_ai(self, text: str) -> dict:
+        """
+        Analyse IA du contenu
+        
+        Extraction:
+        - Topics principaux (max 5)
+        - Concepts clés (max 20)
+        - Niveau académique (auto-détection)
+        - Difficulté (easy/medium/hard)
+        - Prérequis nécessaires
+        - Domaines couverts
+        """
+        pass
+```
+
+- [ ] **2.2 Routes API Content**
+```python
+@router.post("/eduverify/content/upload")
+async def upload_content(
+    title: str,
+    content_type: ContentType,
+    file: Optional[UploadFile] = None,
+    text: Optional[str] = None,
+    url: Optional[str] = None,
+    subject: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    """
+    Upload contenu éducatif
+    
+    Supports:
+    - Direct text
+    - File upload (PDF, DOCX, TXT)
+    - URL (article, video YouTube)
+    - Audio file (MP3, WAV)
+    
+    Processing asynchrone (Celery):
+    - Extraction texte
+    - Analyse IA
+    - Génération preview quiz
+    """
+    pass
+
+@router.post("/eduverify/content/live-capture")
+async def start_live_lecture_capture(
+    lecture_info: LiveLectureStart,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Démarrer capture cours live
+    
+    Features:
+    - Enregistrement audio continu
+    - Transcription temps réel (<3s latency)
+    - Fact-checking automatique
+    - Alertes erreurs instantanées
+    - Rapport post-session
+    """
+    pass
+
+@router.get("/eduverify/content/{content_id}")
+async def get_content(
+    content_id: UUID,
+    db: Session = Depends(get_db)
+):
+    """Détails contenu + analyse IA"""
+    pass
+
+@router.get("/eduverify/content")
+async def list_content(
+    subject: Optional[str] = None,
+    language: Optional[str] = None,
+    page: int = 1,
+    per_page: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Liste contenus uploadés"""
+    pass
+```
+
+- [ ] **2.3 Tests Content Processing**
+```python
+def test_process_text_content():
+    """Traitement texte basique"""
+    pass
+
+def test_process_pdf():
+    """Extraction texte PDF"""
+    pass
+
+def test_process_video():
+    """Transcription vidéo"""
+    pass
+
+def test_detect_language():
+    """Détection langue correcte"""
+    pass
+
+def test_analyze_content_ai():
+    """Analyse IA retourne topics"""
+    pass
+
+# Cible: >90% coverage
+```
+
+---
+
+*(La suite avec les phases 3-7 d'EduVerify est trop longue. Voulez-vous que je continue avec un message séparé ou que je passe directement à la checklist 4 pour MedCare ?)*
+
+---
+
+## ✅ CHECKLIST VALIDATION EDUVERIFY
+
+- [ ] **Upload multi-format fonctionne**
+- [ ] **Quiz génération >85% qualité**
+- [ ] **Fact-checking >92% précision**
+- [ ] **Support 100+ langues**
+- [ ] **Live lecture <3s latency**
+- [ ] **Interface intuitive**
+- [ ] **Tests E2E complets**
+
+---
+
+**→ Passer à CHECKLIST_4_MODULE_MEDCARE.md**
+
+**Effort**: 2 backend devs + 1 frontend dev + 1 ML engineer  
+**Prérequis suivant**: Infrastructure + IA2GOOD + Guardian + EduVerify OK

@@ -78,12 +78,35 @@ IA2GOOD is designed as a **modular microservice** ready to integrate into larger
 
 ```
 ia2good/
-├── backend/          # FastAPI + SQLAlchemy + PostGIS
-├── frontend/         # React + TypeScript + Mapbox
-├── database/         # PostgreSQL migrations
-├── ai-agents/        # NLP, classification, matching algorithms
-├── docker/           # Container orchestration
-└── docs/             # API documentation
+├── microservices/           # Backend services
+│   ├── shared/             # Shared models, middleware, utilities
+│   ├── ia2good/            # IA2GOOD module
+│   ├── guardian-agent/     # Guardian module
+│   ├── eduverify/          # EduVerify module
+│   └── medcare-ai/         # MedCare module
+├── shared-services/         # Cross-cutting services
+│   ├── authentication/     # OAuth2, JWT, 2FA, RBAC
+│   ├── notifications/      # Email, SMS, Push
+│   ├── file-storage/       # S3/MinIO handler
+│   ├── ai-orchestration/   # LLM routing
+│   └── analytics/          # Event tracking
+├── infrastructure/          # DevOps and deployment
+│   ├── docker/             # Docker configurations
+│   ├── kubernetes/         # K8s manifests
+│   └── terraform/          # IaC scripts
+├── database/               # Database migrations
+│   ├── migrations/         # Alembic migrations
+│   └── seeds/              # Seed data
+├── frontend/               # React application
+│   └── src/                # React + TypeScript + Mapbox
+├── tests/                  # Test suites
+│   ├── unit/               # Unit tests
+│   ├── integration/        # Integration tests
+│   └── e2e/                # End-to-end tests
+└── docs/                   # Documentation
+    ├── architecture/       # Architecture docs
+    ├── api/                # API documentation
+    └── guides/             # Setup and user guides
 ```
 
 ### Tech Stack
@@ -117,41 +140,66 @@ ia2good/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20+
 - Python 3.11+
-- PostgreSQL 14+ with PostGIS
-- Docker (optional)
+- PostgreSQL 16+ with PostGIS
+- Docker & Docker Compose (recommended)
+- Redis 7+
 
-### Development Setup
+### Automated Setup
+
+Run the setup script to configure everything:
 
 ```bash
 # Clone repository
 git clone https://github.com/Mlaiel/ia2good.git
 cd ia2good
 
-# Frontend setup
-npm install
-npm run dev
-
-# Backend setup (in another terminal)
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn main:app --reload
-
-# Database setup
-cd database
-alembic upgrade head
+# Run setup script
+./scripts/setup.sh
 ```
 
-### Using Docker
+### Manual Setup
 
 ```bash
+# 1. Install dependencies
+npm install
+pip install -r requirements.txt
+
+# 2. Configure environment
+cp .env.example .env
+# Edit .env with your configuration
+
+# 3. Start infrastructure services
+cd infrastructure/docker
+docker-compose up -d postgres redis minio
+
+# 4. Run database migrations
+alembic upgrade head
+
+# 5. Start backend (in one terminal)
+uvicorn microservices.main:app --reload
+
+# 6. Start frontend (in another terminal)
+npm run dev
+```
+
+### Using Docker (Recommended)
+
+Start all services with one command:
+
+```bash
+cd infrastructure/docker
 docker-compose up -d
 ```
 
-Access the application at `http://localhost:5173`
+Access the services:
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:8000`
+- API Docs: `http://localhost:8000/docs`
+- MinIO Console: `http://localhost:9001`
+- Grafana: `http://localhost:3001`
+- Prometheus: `http://localhost:9090`
 
 ## 📖 Documentation
 

@@ -1,0 +1,76 @@
+"""
+Consultation model for MedCare-AI
+"""
+from pydantic import BaseModel, Field
+from typing import Optional
+from uuid import UUID
+from datetime import datetime
+from enum import Enum
+
+class ConsultationType(str, Enum):
+    """Types of consultations"""
+    VIDEO = "video"
+    CHAT = "chat"
+    PHONE = "phone"
+    IN_PERSON = "in_person"
+
+class ConsultationStatus(str, Enum):
+    """Consultation status"""
+    SCHEDULED = "scheduled"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+    NO_SHOW = "no_show"
+
+class ConsultationBase(BaseModel):
+    """Base consultation information"""
+    type: ConsultationType
+    scheduled_at: Optional[datetime] = None
+
+class ConsultationCreate(ConsultationBase):
+    """Consultation creation model"""
+    patient_id: UUID
+    symptom_report_id: Optional[UUID] = None
+    notes: Optional[str] = None
+
+class ConsultationUpdate(BaseModel):
+    """Consultation update model"""
+    status: Optional[ConsultationStatus] = None
+    started_at: Optional[datetime] = None
+    ended_at: Optional[datetime] = None
+    notes: Optional[str] = None
+    diagnosis: Optional[str] = None
+
+class Consultation(ConsultationBase):
+    """Complete consultation model"""
+    id: UUID
+    patient_id: UUID
+    doctor_id: Optional[UUID] = None
+    symptom_report_id: Optional[UUID] = None
+    status: ConsultationStatus
+    scheduled_at: Optional[datetime]
+    started_at: Optional[datetime]
+    ended_at: Optional[datetime]
+    duration_minutes: Optional[int]
+    notes: Optional[str]
+    diagnosis: Optional[str]
+    amount: Optional[float]
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class ConsultationRequest(BaseModel):
+    """Request for a consultation"""
+    symptom_report_id: UUID
+    preferred_specialty: Optional[str] = None
+    urgency: str  # emergency, urgent, routine
+    preferred_time: Optional[datetime] = None
+    
+class ConsultationSummary(BaseModel):
+    """Summary after consultation completion"""
+    diagnosis: str
+    notes: str
+    follow_up_required: bool = False
+    follow_up_date: Optional[datetime] = None
+    prescriptions: Optional[List[dict]] = None

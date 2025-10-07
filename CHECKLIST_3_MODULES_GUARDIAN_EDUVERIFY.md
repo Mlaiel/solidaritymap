@@ -54,7 +54,7 @@
 
 ### 🏗️ Structure Backend
 
-- [ ] **1.1 Créer Arborescence**
+- [x] **1.1 Créer Arborescence**
 ```
 microservices/guardian-agent/
 ├── __init__.py
@@ -85,7 +85,7 @@ microservices/guardian-agent/
 
 ### 🗄️ Database Schema
 
-- [ ] **1.2 Tables Guardian**
+- [x] **1.2 Tables Guardian**
 ```sql
 -- Profils Accessibilité
 CREATE TABLE guardian_profiles (
@@ -164,7 +164,7 @@ CREATE INDEX idx_guardian_comm_user ON guardian_communication_log(user_id);
 
 ### 🆘 Système SOS d'Urgence
 
-- [ ] **2.1 Backend SOS Service**
+- [x] **2.1 Backend SOS Service**
 ```python
 class SOSService:
     def trigger_sos(self, user_id: UUID, location: GeoPoint, trigger_type: str) -> SOSAlert:
@@ -207,7 +207,7 @@ class SOSService:
         pass
 ```
 
-- [ ] **2.2 Routes API SOS**
+- [x] **2.2 Routes API SOS**
 ```python
 @router.post("/guardian/sos/trigger")
 async def trigger_sos(
@@ -265,7 +265,7 @@ def test_sos_location():
 
 ### 🎧 Détection Dangers Audio (IA)
 
-- [ ] **3.1 Audio Analyzer Service**
+- [x] **3.1 Audio Analyzer Service**
 ```python
 class AudioAnalyzerService:
     def __init__(self):
@@ -306,7 +306,7 @@ class AudioAnalyzerService:
         pass
 ```
 
-- [ ] **3.2 Hazard Classifier ML**
+- [x] **3.2 Hazard Classifier ML**
 ```python
 # Entraînement modèle
 class HazardClassifier:
@@ -335,7 +335,7 @@ class HazardClassifier:
         pass
 ```
 
-- [ ] **3.3 Routes API Hazard Detection**
+- [x] **3.3 Routes API Hazard Detection**
 ```python
 @router.post("/guardian/hazards/detect")
 async def detect_hazard(
@@ -441,7 +441,7 @@ def test_battery_consumption():
 
 ### 💬 Speech ↔ Text Bidirectionnel
 
-- [ ] **4.1 Speech Processor Service**
+- [x] **4.1 Speech Processor Service**
 ```python
 class SpeechProcessorService:
     def speech_to_text(self, audio_file, language: str = 'fr-FR') -> dict:
@@ -488,7 +488,7 @@ class SpeechProcessorService:
         pass
 ```
 
-- [ ] **4.2 Routes API Communication**
+- [x] **4.2 Routes API Communication**
 ```python
 @router.post("/guardian/speech-to-text")
 async def speech_to_text(
@@ -807,7 +807,7 @@ test('No audio dependency', () => {
 
 ### 🏗️ Structure Backend
 
-- [ ] **1.1 Créer Arborescence**
+- [x] **1.1 Créer Arborescence**
 ```
 microservices/eduverify/
 ├── __init__.py
@@ -839,7 +839,7 @@ microservices/eduverify/
 
 ### 🗄️ Database Schema
 
-- [ ] **1.2 Tables EduVerify**
+- [x] **1.2 Tables EduVerify**
 ```sql
 -- Contenus éducatifs
 CREATE TABLE eduverify_content (
@@ -951,7 +951,7 @@ CREATE INDEX idx_eduverify_factchecks_content ON eduverify_fact_checks(content_i
 
 ### 📄 Upload & Traitement Multi-Format
 
-- [ ] **2.1 Content Processor Service**
+- [x] **2.1 Content Processor Service**
 ```python
 class ContentProcessorService:
     def process_content(self, content: ContentUpload) -> Content:

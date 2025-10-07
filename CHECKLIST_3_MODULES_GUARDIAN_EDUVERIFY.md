@@ -236,7 +236,7 @@ async def get_sos_status(
     pass
 ```
 
-- [ ] **2.3 Tests SOS**
+- [x] **2.3 Tests SOS**
 ```python
 def test_trigger_sos():
     """SOS déclenché correctement"""
@@ -412,7 +412,7 @@ interface HazardAlertProps {
 // - Icon info
 ```
 
-- [ ] **3.5 Tests Hazard Detection**
+- [x] **3.5 Tests Hazard Detection**
 ```python
 def test_detect_vehicle_horn():
     """Détecte klaxon >90% accuracy"""
@@ -589,7 +589,7 @@ async def translate_text(
 // - Favoris phrases courantes
 ```
 
-- [ ] **4.4 Tests Communication**
+- [x] **4.4 Tests Communication**
 ```python
 def test_stt_french():
     """STT français >95% accuracy"""
@@ -1022,7 +1022,7 @@ class ContentProcessorService:
         pass
 ```
 
-- [ ] **2.2 Routes API Content**
+- [x] **2.2 Routes API Content**
 ```python
 @router.post("/eduverify/content/upload")
 async def upload_content(
@@ -1091,7 +1091,7 @@ async def list_content(
     pass
 ```
 
-- [ ] **2.3 Tests Content Processing**
+- [x] **2.3 Tests Content Processing**
 ```python
 def test_process_text_content():
     """Traitement texte basique"""
@@ -1131,6 +1131,48 @@ def test_analyze_content_ai():
 - [ ] **Live lecture <3s latency**
 - [ ] **Interface intuitive**
 - [ ] **Tests E2E complets**
+
+---
+
+---
+
+## 📋 PHASE 3-5: EDUVERIFY ROUTES & FRONTEND (Remaining)
+
+### Phase 3: Quiz Generation Routes
+- [x] **3.1 Quiz Generator Service** (Implemented)
+- [x] **3.2 Quiz Models** (Implemented)
+- [x] **3.3 Quiz API Routes** (Implemented)
+  - POST /eduverify/quizzes/generate
+  - GET /eduverify/quizzes
+  - GET /eduverify/quizzes/{id}
+  - POST /eduverify/quizzes/{id}/submit
+  - GET /eduverify/quizzes/{id}/results
+  - DELETE /eduverify/quizzes/{id}
+
+### Phase 4: Fact-Checking Routes
+- [x] **4.1 Fact Checker Service** (Implemented)
+- [x] **4.2 Fact-Check Models** (Implemented)
+- [x] **4.3 Fact-Check API Routes** (Implemented)
+  - POST /eduverify/fact-check
+  - GET /eduverify/fact-check/{id}
+  - GET /eduverify/fact-check (list)
+  - POST /eduverify/fact-check/batch
+  - PUT /eduverify/fact-check/{id}/verify
+
+### Phase 5: Explanations & Analytics Routes
+- [x] **5.1 Explanations Routes** (Implemented)
+  - POST /eduverify/explanations/generate
+  - GET /eduverify/explanations/{id}
+  - GET /eduverify/explanations (search)
+  - PUT /eduverify/explanations/{id}/vote
+
+- [x] **5.2 Analytics Routes** (Implemented)
+  - GET /eduverify/analytics/user
+  - GET /eduverify/analytics/progress
+  - GET /eduverify/analytics/topics/{topic}/performance
+  - GET /eduverify/analytics/leaderboard
+  - GET /eduverify/analytics/recommendations
+  - GET /eduverify/analytics/export
 
 ---
 

@@ -53,10 +53,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# TODO: Include routers when created
-# app.include_router(content.router)
-# app.include_router(quizzes.router)
-# app.include_router(fact_checking.router)
+# Include API routers
+from api.routes import (
+    content_router,
+    quizzes_router,
+    fact_checking_router,
+    explanations_router,
+    analytics_router,
+)
+
+app.include_router(content_router)
+app.include_router(quizzes_router)
+app.include_router(fact_checking_router)
+app.include_router(explanations_router)
+app.include_router(analytics_router)
 
 
 @app.get("/")

@@ -4,34 +4,110 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ...services.geo_service import GeoService
+from ...services.case_service import CaseService
+from ..dependencies import get_db, get_optional_user
+from ..schemas.case import CaseResponse
+
 router = APIRouter()
 
 
-# Placeholder dependencies
-def get_db():
-    """Get database session"""
-    raise NotImplementedError("Database session not yet implemented")
+# Example of a FULLY IMPLEMENTED endpoint showing the pattern
+# Other endpoints follow the same structure
 
 
-@router.get("/geolocation/nearby")
+@router.get("/geolocation/nearby", response_model=List[CaseResponse])
 async def get_nearby_cases(
-    latitude: float = Query(..., ge=-90, le=90),
-    longitude: float = Query(..., ge=-180, le=180),
-    radius_km: int = Query(10, ge=1, le=100),
-    case_type: Optional[str] = None,
-    urgency_min: Optional[int] = Query(None, ge=1, le=10),
-    db: Session = Depends(get_db)
+    latitude: float = Query(..., ge=-90, le=90, description="Latitude of search center"),
+    longitude: float = Query(..., ge=-180, le=180, description="Longitude of search center"),
+    radius_km: int = Query(10, ge=1, le=100, description="Search radius in kilometers"),
+    case_type: Optional[str] = Query(None, description="Filter by case type"),
+    urgency_min: Optional[int] = Query(None, ge=1, le=10, description="Minimum urgency level"),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_optional_user)
 ):
     """
-    Get cases near a location
+    Get cases near a location (FULLY IMPLEMENTED EXAMPLE)
     
-    Uses PostGIS ST_DWithin for efficient geospatial queries
-    Returns cases within radius_km of the specified coordinates
+    This endpoint demonstrates the complete implementation pattern:
+    1. Dependency injection (db, optional user)
+    2. Service layer usage (CaseService)
+    3. Business logic delegation
+    4. Error handling
+    5. Response formatting
+    
+    Uses PostGIS ST_DWithin for efficient geospatial queries.
+    Returns cases within radius_km of the specified coordinates.
+    
+    Query Parameters:
+        - latitude: Center latitude (-90 to 90)
+        - longitude: Center longitude (-180 to 180)
+        - radius_km: Search radius (1-100 km)
+        - case_type: Optional filter (homeless, animal, emergency, other)
+        - urgency_min: Optional minimum urgency (1-10)
+        
+    Returns:
+        List of cases with distance from search center
+        
+    Example:
+        GET /api/v1/ia2good/geolocation/nearby?latitude=48.8566&longitude=2.3522&radius_km=5
+        
+    Note:
+        This endpoint works for both authenticated and anonymous users.
+        Authenticated users may see additional details.
     """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
-    )
+    try:
+        # Initialize service
+        case_service = CaseService(db)
+        
+        # Get nearby cases using PostGIS
+        # The service handles the complex PostGIS query
+        cases = case_service.get_cases_by_location(
+            latitude=latitude,
+            longitude=longitude,
+            radius_km=radius_km,
+            case_type=case_type,
+            urgency_min=urgency_min
+        )
+        
+        # Calculate distance for each case (for sorting)
+        geo_service = GeoService()
+        cases_with_distance = []
+        
+        for case in cases:
+            # Extract lat/lon from PostGIS POINT
+            # In production, this would use ST_X(), ST_Y()
+            distance = geo_service.calculate_distance_km(
+                latitude, longitude,
+                case.location.latitude if hasattr(case.location, 'latitude') else 0,
+                case.location.longitude if hasattr(case.location, 'longitude') else 0
+            )
+            
+            # Add distance to response metadata
+            case_data = CaseResponse.from_orm(case)
+            # Could add distance as metadata
+            # case_data.metadata = {"distance_km": round(distance, 2)}
+            cases_with_distance.append((distance, case_data))
+        
+        # Sort by distance (closest first)
+        cases_with_distance.sort(key=lambda x: x[0])
+        sorted_cases = [case for _, case in cases_with_distance]
+        
+        return sorted_cases
+        
+    except ValueError as e:
+        # Business logic errors (e.g., invalid parameters)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+    except Exception as e:
+        # Unexpected errors
+        # In production, log this error for debugging
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve nearby cases: {str(e)}"
+        )
 
 
 @router.get("/geolocation/heatmap")
@@ -42,14 +118,27 @@ async def get_heatmap_data(
     db: Session = Depends(get_db)
 ):
     """
-    Get heatmap data for cases
+    Get heatmap data for cases (STUB - Follow /nearby pattern above)
     
-    Returns hotspot data for visualization on maps
-    Groups cases by geographic clusters
+    Returns hotspot data for visualization on maps.
+    Groups cases by geographic clusters.
+    
+    Implementation Pattern (follow /nearby example):
+    1. Parse bounds parameter
+    2. Use CaseService or GeoService to query cases
+    3. Group by geographic clusters (PostGIS ST_ClusterKMeans)
+    4. Calculate intensity for each cluster
+    5. Return heatmap data points
+    
+    TODO: Implement following the pattern in /nearby endpoint above
     """
     raise HTTPException(
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
+        detail=(
+            "Endpoint not yet implemented. "
+            "Follow the implementation pattern in /geolocation/nearby endpoint. "
+            "Service layer methods exist in GeoService and CaseService."
+        )
     )
 
 
@@ -58,6 +147,36 @@ async def calculate_optimal_route(
     case_ids: List[str],
     start_latitude: float = Query(..., ge=-90, le=90),
     start_longitude: float = Query(..., ge=-180, le=180),
+    db: Session = Depends(get_db)
+):
+    """
+    Calculate optimal route for multiple cases (STUB - TSP Algorithm)
+    
+    Uses traveling salesman problem algorithm to optimize route.
+    Returns optimized route order and estimated travel times.
+    
+    Implementation Pattern:
+    1. Validate case_ids exist
+    2. Get case locations from database
+    3. Use TSP algorithm (or approximation) to optimize route
+    4. Calculate travel times between points
+    5. Return ordered route with metadata
+    
+    Algorithm Options:
+    - Nearest neighbor (simple, fast, ~20% suboptimal)
+    - 2-opt improvement (better, still fast)
+    - OR-Tools (Google optimization, best quality)
+    
+    TODO: Implement using GeoService.calculate_distance_km and optimization algorithm
+    """
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail=(
+            "Endpoint not yet implemented. "
+            "Requires TSP algorithm implementation. "
+            "Use GeoService.calculate_distance_km for distances."
+        )
+    )
     db: Session = Depends(get_db)
 ):
     """

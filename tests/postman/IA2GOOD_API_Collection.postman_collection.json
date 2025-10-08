@@ -1,0 +1,20 @@
+{
+  "info": {
+    "name": "IA2GOOD API Test Collection",
+    "description": "Comprehensive API tests for IA2GOOD humanitarian cases module",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8001",
+      "type": "string"
+    },
+    {
+      "key": "case_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

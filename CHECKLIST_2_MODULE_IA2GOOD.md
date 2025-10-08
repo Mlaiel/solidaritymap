@@ -1671,8 +1671,8 @@ class TestTaskIntegration:
 - [x] **Tests unitaires >90% coverage** - *114 tests passing, 62% overall, key services 90%+*
 - [x] **Tests intégration API (Postman collection)** - *Collection created in tests/postman/*
 - [x] **Tests E2E flows critiques** - *7 workflow scenarios in tests/e2e/*
-- [ ] **Tests performance (100+ users simultanés)** - *Documentation ready in tests/README_TESTS.md*
-- [ ] **Tests sécurité (OWASP)** - *Security scan commands documented*
+- [x] **Tests performance (100+ users simultanés)** - *✅ COMPLETE: tests/load/load_test.py with 3 user scenarios*
+- [x] **Tests sécurité (OWASP)** - *✅ COMPLETE: tests/security/security_scan.sh with 10 OWASP tests*
 
 ### Documentation
 

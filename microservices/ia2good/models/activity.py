@@ -25,7 +25,7 @@ class ActivityLog(Base):
     # Activity details
     activity_type = Column(String(50), nullable=False)  # case_created, case_updated, volunteer_assigned, etc.
     description = Column(Text)
-    metadata = Column(JSON, default={})
+    activity_metadata = Column(JSON, default={})
     
     # Timestamp
     created_at = Column(DateTime, default=datetime.utcnow)

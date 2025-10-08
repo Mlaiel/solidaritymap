@@ -1,0 +1,136 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medcare-ai
+  namespace: ia2good
+  labels:
+    app: medcare-ai
+    module: medcare
+    tier: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: medcare-ai
+  template:
+    metadata:
+      labels:
+        app: medcare-ai
+        module: medcare
+        tier: backend
+    spec:
+      containers:
+      - name: medcare-ai
+        image: ia2good/medcare-ai:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8004
+          name: http
+          protocol: TCP
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: database-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: jwt-secret
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: ia2good-secrets
+              key: redis-url
+        - name: WEBRTC_PROVIDER
+          value: "jitsi"
+        - name: ENABLE_VIDEO_CALLS
+          value: "true"
+        - name: JITSI_DOMAIN
+          value: "meet.jit.si"
+        - name: ENABLE_ML_MODELS
+          value: "false"
+        - name: LOG_LEVEL
+          value: "INFO"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: ml-models
+          mountPath: /app/ml_models
+          readOnly: true
+        - name: uploads
+          mountPath: /app/uploads
+      volumes:
+      - name: ml-models
+        persistentVolumeClaim:
+          claimName: medcare-ml-models-pvc
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: medcare-uploads-pvc
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: medcare-ai
+  namespace: ia2good
+  labels:
+    app: medcare-ai
+    module: medcare
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8004
+    targetPort: 8004
+    protocol: TCP
+    name: http
+  selector:
+    app: medcare-ai
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: medcare-ml-models-pvc
+  namespace: ia2good
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: medcare-uploads-pvc
+  namespace: ia2good
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: standard

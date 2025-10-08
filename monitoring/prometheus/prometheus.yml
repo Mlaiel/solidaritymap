@@ -1,0 +1,82 @@
+# Prometheus Configuration for IA2GOOD Platform
+# Monitors all 4 modules: IA2GOOD, Guardian, EduVerify, MedCare
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'ia2good-production'
+    environment: 'production'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'alertmanager:9093'
+
+# Load alerting rules
+rule_files:
+  - 'alerts.yml'
+
+# Scrape configurations
+scrape_configs:
+  # IA2GOOD Microservice
+  - job_name: 'ia2good-api'
+    static_configs:
+      - targets: ['ia2good-api:8001']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Guardian Microservice
+  - job_name: 'guardian-api'
+    static_configs:
+      - targets: ['guardian-api:8002']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # EduVerify Microservice
+  - job_name: 'eduverify-api'
+    static_configs:
+      - targets: ['eduverify-api:8003']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # MedCare Microservice
+  - job_name: 'medcare-api'
+    static_configs:
+      - targets: ['medcare-api:8004']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # PostgreSQL Database
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+
+  # Redis Cache
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 30s
+
+  # Node Exporter (System metrics)
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 30s
+
+  # Nginx/Kong API Gateway
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['kong:8001']
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+
+  # Frontend Application
+  - job_name: 'frontend'
+    static_configs:
+      - targets: ['frontend:3000']
+    metrics_path: '/api/metrics'
+    scrape_interval: 30s

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medcare-config
+  namespace: ia2good-production
+data:
+  API_VERSION: "v1"
+  ENABLE_SYMPTOM_ANALYSIS: "true"
+  ENABLE_IMAGE_ANALYSIS: "true"
+  ENABLE_TELEMEDICINE: "true"
+  HIPAA_COMPLIANT: "true"
+  GDPR_COMPLIANT: "true"

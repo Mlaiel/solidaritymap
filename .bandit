@@ -1,0 +1,24 @@
+# Security Scanning Configuration
+
+# Bandit configuration for Python security checks
+[bandit]
+exclude_dirs = ["/tests", "/migrations", "/.venv", "/node_modules"]
+skips = ["B101"]  # Skip assert_used test
+
+# Bandit baseline (ignore known issues)
+# Run: bandit -r . -f json -o bandit-baseline.json
+
+[bandit.any_other_function_with_shell_equals_true]
+no_shell = [
+  "os.execl",
+  "os.execle",
+  "os.execlp",
+  "os.execlpe",
+  "os.execv",
+  "os.execve",
+  "os.execvp",
+  "os.execvpe"
+]
+
+[bandit.blacklist]
+calls = ["marshal.loads", "pickle.loads"]

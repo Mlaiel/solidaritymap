@@ -1,0 +1,8 @@
+# Security scanning and auditing tools
+bandit==1.7.5           # Python security linter
+safety==3.0.1           # Dependency vulnerability scanner
+pip-audit==2.6.1        # Python package auditing
+semgrep==1.50.0         # Static analysis security tool
+
+# Performance testing tools
+locust==2.20.0          # Load testing framework

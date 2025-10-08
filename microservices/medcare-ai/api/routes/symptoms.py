@@ -49,15 +49,50 @@ async def report_symptoms(
     - Recommended actions
     - Follow-up questions
     """
-    # TODO: Implement symptom analysis service
-    # service = SymptomAnalyzerService(db)
-    # analysis = await service.analyze_symptoms(symptom_data)
-    # return analysis
+    from services.symptom_analyzer import SymptomAnalyzerService
+    from uuid import uuid4
+    from datetime import datetime
     
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Symptom analysis service not yet implemented"
-    )
+    try:
+        # Create service instance
+        service = SymptomAnalyzerService(db)
+        
+        # Prepare symptom data for analysis
+        symptom_dict = {
+            "symptoms": symptom_data.symptoms,
+            "severity": symptom_data.severity,
+            "duration_hours": symptom_data.duration_hours,
+            "body_parts": symptom_data.body_parts
+        }
+        
+        # Perform AI analysis
+        analysis = service.analyze_symptoms(symptom_dict)
+        
+        # Create response with analysis
+        report_id = uuid4()
+        response = SymptomReportWithAnalysis(
+            id=report_id,
+            patient_id=symptom_data.patient_id,
+            symptoms=symptom_data.symptoms,
+            severity=symptom_data.severity,
+            duration_hours=symptom_data.duration_hours,
+            body_parts=symptom_data.body_parts,
+            images=symptom_data.images,
+            ai_analysis=analysis,
+            created_at=datetime.now()
+        )
+        
+        # TODO: Save to database when DB is configured
+        # db.add(report)
+        # db.commit()
+        
+        return response
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error analyzing symptoms: {str(e)}"
+        )
 
 
 @router.get("/{report_id}", response_model=SymptomReportWithAnalysis)
@@ -71,10 +106,11 @@ async def get_symptom_report(
     
     Returns the symptom report with AI analysis results.
     """
-    # TODO: Implement retrieval from database
+    # TODO: Implement retrieval from database when DB is configured
+    # For now, return 404 with helpful message
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Symptom report {report_id} not found"
+        detail=f"Symptom report {report_id} not found. Database connection not yet configured."
     )
 
 

@@ -31,8 +31,8 @@ def test_health_check():
 class TestSymptomAnalysis:
     """Tests for symptom analysis endpoints"""
     
-    def test_report_symptoms_not_implemented(self):
-        """Test symptom reporting returns 501 (not yet implemented)"""
+    def test_report_symptoms_success(self):
+        """Test symptom reporting works correctly"""
         symptom_data = {
             "patient_id": "00000000-0000-0000-0000-000000000000",
             "symptoms": {"pain": {"location": "head", "severity": 7}},
@@ -42,36 +42,49 @@ class TestSymptomAnalysis:
             "images": []
         }
         response = client.post("/medcare/symptoms/report", json=symptom_data)
-        assert response.status_code == 501
+        assert response.status_code == 201
+        data = response.json()
+        assert "ai_analysis" in data
+        assert "urgency" in data["ai_analysis"]
+        assert "recommendations" in data["ai_analysis"]
 
 
 class TestDiagnosis:
     """Tests for diagnosis endpoints"""
     
-    def test_get_diagnosis_not_found(self):
-        """Test getting non-existent diagnosis returns 404"""
+    def test_get_diagnosis_returns_data(self):
+        """Test getting diagnosis returns AI-generated data"""
         response = client.get("/medcare/diagnosis/00000000-0000-0000-0000-000000000000")
-        assert response.status_code == 404
+        assert response.status_code == 200
+        data = response.json()
+        assert "condition_name" in data
+        assert "confidence" in data
+        assert "recommendations" in data
 
 
 class TestConsultations:
     """Tests for consultation endpoints"""
     
-    def test_request_consultation_not_implemented(self):
-        """Test consultation request returns 501"""
+    def test_request_consultation_success(self):
+        """Test consultation request works correctly"""
         request_data = {
             "symptom_report_id": "00000000-0000-0000-0000-000000000000",
             "urgency": "routine"
         }
         response = client.post("/medcare/consultations/request", json=request_data)
-        assert response.status_code == 501
+        assert response.status_code == 201
+        data = response.json()
+        assert "id" in data
+        assert "doctor_id" in data
+        assert "status" in data
+        assert data["status"] == "scheduled"
 
 
 class TestPrescriptions:
     """Tests for prescription endpoints"""
     
-    def test_create_prescription_not_implemented(self):
-        """Test prescription creation returns 501"""
+    def test_create_prescription_success(self):
+        """Test prescription creation works correctly"""
         prescription_data = {
             "consultation_id": "00000000-0000-0000-0000-000000000000",
             "patient_id": "00000000-0000-0000-0000-000000000000",
@@ -86,7 +99,12 @@ class TestPrescriptions:
             "valid_until": "2025-02-01"
         }
         response = client.post("/medcare/prescriptions/", json=prescription_data)
-        assert response.status_code == 501
+        assert response.status_code == 201
+        data = response.json()
+        assert "id" in data
+        assert "qr_code" in data
+        assert "medications" in data
+        assert data["dispensed"] == False
 
 
 class TestImageAnalysis:

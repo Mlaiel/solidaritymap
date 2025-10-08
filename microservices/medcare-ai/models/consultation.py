@@ -2,7 +2,7 @@
 Consultation model for MedCare-AI
 """
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List
 from uuid import UUID
 from datetime import datetime
 from enum import Enum
@@ -48,13 +48,13 @@ class Consultation(ConsultationBase):
     doctor_id: Optional[UUID] = None
     symptom_report_id: Optional[UUID] = None
     status: ConsultationStatus
-    scheduled_at: Optional[datetime]
-    started_at: Optional[datetime]
-    ended_at: Optional[datetime]
-    duration_minutes: Optional[int]
-    notes: Optional[str]
-    diagnosis: Optional[str]
-    amount: Optional[float]
+    scheduled_at: Optional[datetime] = None
+    started_at: Optional[datetime] = None
+    ended_at: Optional[datetime] = None
+    duration_minutes: Optional[int] = None
+    notes: Optional[str] = None
+    diagnosis: Optional[str] = None
+    amount: Optional[float] = None
     created_at: datetime
     
     class Config:
@@ -66,6 +66,7 @@ class ConsultationRequest(BaseModel):
     preferred_specialty: Optional[str] = None
     urgency: str  # emergency, urgent, routine
     preferred_time: Optional[datetime] = None
+    consultation_type: Optional[ConsultationType] = ConsultationType.VIDEO
     
 class ConsultationSummary(BaseModel):
     """Summary after consultation completion"""

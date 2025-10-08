@@ -41,10 +41,13 @@ class TestAnalyticsService:
         response_times = [5, 10, 15, 20, 25, 30]
         
         avg_response_time = sum(response_times) / len(response_times)
-        median_response_time = sorted(response_times)[len(response_times) // 2]
+        # For even-length list, median is average of two middle values
+        sorted_times = sorted(response_times)
+        n = len(sorted_times)
+        median_response_time = (sorted_times[n//2 - 1] + sorted_times[n//2]) / 2
         
         assert avg_response_time == 17.5
-        assert median_response_time == 15
+        assert median_response_time == 17.5  # (15 + 20) / 2
     
     def test_impact_metrics(self):
         """Test impact metrics calculation"""

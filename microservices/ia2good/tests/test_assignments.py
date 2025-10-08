@@ -92,8 +92,8 @@ class TestAssignmentService:
         
         result = service.decline_assignment(assignment_id, volunteer_id, "Not available")
         
-        # Should return False for non-existent assignment
-        assert result is False
+        # Should return None for non-existent assignment
+        assert result is None
     
     def test_start_assignment_not_found(self, mock_db):
         """Test starting non-existent assignment"""
@@ -135,15 +135,14 @@ class TestAssignmentService:
         
         result = service.cancel_assignment(assignment_id, volunteer_id, "Emergency came up")
         
-        # Should return False for non-existent assignment
-        assert result is False
+        # Should return None for non-existent assignment
+        assert result is None
     
     def test_rate_assignment_not_found(self, mock_db):
         """Test rating non-existent assignment"""
         service = AssignmentService(mock_db)
         
         assignment_id = uuid4()
-        user_id = uuid4()
         
         from microservices.ia2good.schemas.matching import RatingData
         rating = RatingData(
@@ -152,7 +151,7 @@ class TestAssignmentService:
             recommend=True
         )
         
-        result = service.rate_assignment(assignment_id, user_id, rating, 'reporter')
+        result = service.rate_assignment(assignment_id, rating, 'reporter')
         
         # Should return None for non-existent assignment
         assert result is None

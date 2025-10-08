@@ -56,15 +56,13 @@ async def analyze_medical_image(
     Always consult with a qualified healthcare professional for
     accurate diagnosis and treatment.
     """
-    # TODO: Implement image analysis
-    # 1. Validate file format and size
-    # 2. Save image securely
-    # 3. Preprocess image
-    # 4. Load appropriate ML model
-    # 5. Run inference
-    # 6. Parse and format results
-    # 7. Save analysis to database
+    from services.image_analyzer import MedicalImageAnalyzer
+    from uuid import uuid4
+    from datetime import datetime
+    import os
+    import tempfile
     
+    # Validate image type
     if image_type not in ["skin", "xray", "mri", "ct_scan"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -78,10 +76,57 @@ async def analyze_medical_image(
             detail="File must be an image (JPEG, PNG)"
         )
     
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Image analysis service not yet implemented"
-    )
+    try:
+        # Save image temporarily for analysis
+        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(image.filename)[1]) as tmp_file:
+            content = await image.read()
+            tmp_file.write(content)
+            tmp_path = tmp_file.name
+        
+        # Analyze image
+        analyzer = MedicalImageAnalyzer()
+        
+        if image_type == "skin":
+            analysis = analyzer.analyze_skin_condition(tmp_path)
+        elif image_type == "xray":
+            analysis = analyzer.analyze_xray(tmp_path)
+        else:
+            # MRI and CT scan not yet implemented
+            analysis = {
+                "detected_condition": "analysis_pending",
+                "confidence": 0.0,
+                "alternatives": [],
+                "recommendations": [f"{image_type.upper()} analysis requires specialized model integration"],
+                "requires_urgent_care": False,
+                "medical_disclaimer": "AI analysis for this image type is not yet available."
+            }
+        
+        # Cleanup temporary file
+        os.unlink(tmp_path)
+        
+        # Add metadata
+        analysis["image_id"] = str(uuid4())
+        analysis["image_type"] = image_type
+        analysis["patient_id"] = str(current_user["id"])
+        analysis["analyzed_at"] = datetime.now().isoformat()
+        analysis["symptom_report_id"] = str(symptom_report_id) if symptom_report_id else None
+        
+        # TODO: Save image and analysis to database when configured
+        # Save image to secure storage (S3/MinIO)
+        # Save analysis results to database
+        
+        return analysis
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Clean up temp file if it exists
+        if 'tmp_path' in locals() and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error analyzing image: {str(e)}"
+        )
 
 
 @router.get("/{image_id}")

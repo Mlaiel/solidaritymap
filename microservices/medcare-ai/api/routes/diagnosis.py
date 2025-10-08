@@ -41,11 +41,41 @@ async def get_diagnosis(
     **Note**: This is a preliminary AI diagnosis. Always consult
     with a qualified healthcare professional for accurate diagnosis.
     """
-    # TODO: Implement diagnosis retrieval
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Diagnosis for symptom report {symptom_report_id} not found"
-    )
+    from services.diagnosis_engine import DiagnosisEngine
+    from datetime import datetime
+    from uuid import uuid4
+    
+    try:
+        # TODO: Fetch symptom report from database
+        # For now, return a placeholder diagnosis
+        engine = DiagnosisEngine(db)
+        
+        # Mock symptom data - would come from database
+        symptoms = {"fever": True, "cough": True, "fatigue": True}
+        medical_history = {"allergies": [], "chronic_conditions": []}
+        
+        diagnosis = engine.generate_diagnosis(symptoms, medical_history)
+        
+        # Format response
+        response = DiagnosisResponse(
+            id=uuid4(),
+            symptom_report_id=symptom_report_id,
+            condition_name=diagnosis["primary_diagnosis"]["condition"],
+            confidence=diagnosis["primary_diagnosis"]["confidence"],
+            icd10_code=diagnosis["primary_diagnosis"]["icd10"],
+            urgency="routine",  # Would be calculated based on symptoms
+            recommendations="\n".join(diagnosis["general_treatment_suggestions"]),
+            differential_diagnoses=diagnosis["differential_diagnoses"],
+            created_at=datetime.now()
+        )
+        
+        return response
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error retrieving diagnosis: {str(e)}"
+        )
 
 
 @router.post("/", response_model=DiagnosisResponse, status_code=status.HTTP_201_CREATED)

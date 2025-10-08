@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ia2good-prod
+  labels:
+    name: ia2good-prod
+    environment: production
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ia2good-staging
+  labels:
+    name: ia2good-staging
+    environment: staging
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ia2good-dev
+  labels:
+    name: ia2good-dev
+    environment: development
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shared-services
+  labels:
+    name: shared-services
+    type: infrastructure

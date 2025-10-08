@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ia2good-shared-config
+  namespace: ia2good-prod
+data:
+  # Application
+  APP_NAME: "IA2GOOD"
+  APP_VERSION: "2.0.0"
+  ENVIRONMENT: "production"
+  
+  # Redis
+  REDIS_URL: "redis://redis-service:6379/0"
+  REDIS_CACHE_TTL: "300"
+  
+  # Feature Flags
+  ENABLE_MODULE_IA2GOOD: "true"
+  ENABLE_MODULE_GUARDIAN: "true"
+  ENABLE_MODULE_EDUVERIFY: "true"
+  ENABLE_MODULE_MEDCARE: "true"
+  
+  # Monitoring
+  PROMETHEUS_PORT: "9090"
+  
+  # AI Settings
+  AI_CACHE_ENABLED: "true"
+  AI_CACHE_TTL: "3600"
+  AI_DEFAULT_MODEL: "gpt-4"
+  AI_FALLBACK_MODEL: "gpt-3.5-turbo"
+  
+  # Notifications
+  ENABLE_PUSH_NOTIFICATIONS: "true"
+  ENABLE_SMS_NOTIFICATIONS: "true"
+  ENABLE_EMAIL_NOTIFICATIONS: "true"
+  ENABLE_WEBSOCKET_NOTIFICATIONS: "true"

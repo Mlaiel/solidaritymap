@@ -2,7 +2,7 @@
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from sqlalchemy.orm import Session
 
 from ..schemas.case import (
@@ -10,10 +10,13 @@ from ..schemas.case import (
     CaseUpdate,
     CaseResponse,
     CaseDetailResponse,
+    CaseFilters,
     CaseType,
     CaseStatus,
 )
 from ..schemas.matching import ActivityResponse
+from ...services.case_service import CaseService
+from ...models.user import User
 
 router = APIRouter()
 
@@ -21,21 +24,23 @@ router = APIRouter()
 # Placeholder for database dependency
 def get_db():
     """Get database session"""
-    # TODO: Implement actual database session
-    raise NotImplementedError("Database session not yet implemented")
+    # TODO: Implement actual database session from shared-services
+    # This would connect to the PostgreSQL database configured in infrastructure
+    raise NotImplementedError("Database session not yet implemented - requires database initialization")
 
 
 # Placeholder for authentication dependency
-def get_current_user():
+def get_current_user() -> User:
     """Get current authenticated user"""
-    # TODO: Implement actual authentication
-    raise NotImplementedError("Authentication not yet implemented")
+    # TODO: Implement actual authentication from shared-services/auth
+    # This would validate JWT token and return User object
+    raise NotImplementedError("Authentication not yet implemented - requires auth service")
 
 
 @router.post("/cases", response_model=CaseResponse, status_code=status.HTTP_201_CREATED)
 async def create_case(
     case: CaseCreate,
-    current_user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -51,10 +56,22 @@ async def create_case(
     - Log activity
     - Return created case
     """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
-    )
+    try:
+        case_service = CaseService(db)
+        new_case = case_service.create_case(case, current_user.id)
+        
+        # TODO: Trigger async tasks
+        # - classify_case_async.delay(new_case.id, new_case.title, new_case.description)
+        # - notify_volunteers_nearby.delay(new_case.id, ...)
+        
+        return CaseResponse.from_orm(new_case)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create case: {str(e)}"
+        )
 
 
 @router.get("/cases", response_model=List[CaseResponse])

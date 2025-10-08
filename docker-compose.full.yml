@@ -1,0 +1,223 @@
+# Multi-Module Docker Compose Configuration
+# Orchestrates all 4 modules: IA2GOOD, Guardian, EduVerify, MedCare
+
+version: '3.8'
+
+services:
+  # ===================
+  # Infrastructure
+  # ===================
+  
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: ia2good-postgres
+    environment:
+      POSTGRES_DB: ia2good
+      POSTGRES_USER: ia2good
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ia2good_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ia2good"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ia2good_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ia2good-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Module 1: IA2GOOD
+  # ===================
+  
+  ia2good-api:
+    build:
+      context: ./microservices/ia2good
+      dockerfile: Dockerfile
+    container_name: ia2good-api
+    environment:
+      DATABASE_URL: postgresql://ia2good:${POSTGRES_PASSWORD:-ia2good_password}@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      MODULE_NAME: ia2good
+      PORT: 8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./microservices/ia2good:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Module 2: Guardian
+  # ===================
+  
+  guardian-api:
+    build:
+      context: ./microservices/guardian-agent
+      dockerfile: Dockerfile
+    container_name: guardian-api
+    environment:
+      DATABASE_URL: postgresql://ia2good:${POSTGRES_PASSWORD:-ia2good_password}@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/1
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      MODULE_NAME: guardian
+      PORT: 8002
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./microservices/guardian-agent:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8002 --reload
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Module 3: EduVerify
+  # ===================
+  
+  eduverify-api:
+    build:
+      context: ./microservices/eduverify
+      dockerfile: Dockerfile
+    container_name: eduverify-api
+    environment:
+      DATABASE_URL: postgresql://ia2good:${POSTGRES_PASSWORD:-ia2good_password}@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/2
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      MODULE_NAME: eduverify
+      PORT: 8003
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./microservices/eduverify:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8003 --reload
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Module 4: MedCare
+  # ===================
+  
+  medcare-api:
+    build:
+      context: ./microservices/medcare-ai
+      dockerfile: Dockerfile
+    container_name: medcare-api
+    environment:
+      DATABASE_URL: postgresql://ia2good:${POSTGRES_PASSWORD:-ia2good_password}@postgres:5432/ia2good
+      REDIS_URL: redis://redis:6379/3
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      MODULE_NAME: medcare
+      PORT: 8004
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./microservices/medcare-ai:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8004 --reload
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Frontend
+  # ===================
+  
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: ia2good-frontend
+    environment:
+      VITE_API_URL: http://localhost:8000/api/v1
+      VITE_WS_URL: ws://localhost:8000/ws
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+    depends_on:
+      - ia2good-api
+      - guardian-api
+      - eduverify-api
+      - medcare-api
+    networks:
+      - ia2good_network
+
+  # ===================
+  # Monitoring
+  # ===================
+  
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ia2good-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - ia2good_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ia2good-grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - grafana_data:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_INSTALL_PLUGINS: grafana-clock-panel
+    depends_on:
+      - prometheus
+    networks:
+      - ia2good_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  ia2good_network:
+    driver: bridge

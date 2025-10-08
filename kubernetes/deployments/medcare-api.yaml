@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medcare-api
+  namespace: ia2good-production
+  labels:
+    app: medcare-api
+    module: medcare
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: medcare-api
+  template:
+    metadata:
+      labels:
+        app: medcare-api
+    spec:
+      containers:
+      - name: medcare-api
+        image: ghcr.io/mlaiel/ia2good-medcare:latest
+        ports:
+        - containerPort: 8004
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: database-secret
+              key: url
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8004
+          initialDelaySeconds: 10

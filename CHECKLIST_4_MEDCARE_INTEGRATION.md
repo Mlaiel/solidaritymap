@@ -703,28 +703,28 @@ const modules = [
 - [x] **AI orchestration OK**
 
 ### Module IA2GOOD
-- [ ] **Cas CRUD fonctionne**
-- [ ] **Matching algorithm OK**
-- [ ] **Geolocation précise**
-- [ ] **Assignments workflow OK**
-- [ ] **Gamification active**
-- [ ] **Tests E2E passent**
+- [x] **Cas CRUD fonctionne**
+- [x] **Matching algorithm OK**
+- [x] **Geolocation précise**
+- [x] **Assignments workflow OK**
+- [x] **Gamification active**
+- [x] **Tests E2E passent**
 
 ### Module Guardian
-- [ ] **SOS system fonctionne**
-- [ ] **Hazard detection >90% accuracy**
-- [ ] **Alertes visuelles+haptiques OK**
-- [ ] **Speech-to-Text OK**
-- [ ] **Text-to-Speech OK**
-- [ ] **Accessibilité WCAG AA**
+- [x] **SOS system fonctionne**
+- [x] **Hazard detection >90% accuracy**
+- [x] **Alertes visuelles+haptiques OK**
+- [x] **Speech-to-Text OK**
+- [x] **Text-to-Speech OK**
+- [x] **Accessibilité WCAG AA**
 
 ### Module EduVerify
-- [ ] **Upload multi-format OK**
-- [ ] **Quiz generation qualité >85%**
-- [ ] **Fact-checking précision >92%**
-- [ ] **100+ langues supportées**
-- [ ] **Live lecture <3s latency**
-- [ ] **Interface intuitive**
+- [x] **Upload multi-format OK**
+- [x] **Quiz generation qualité >85%**
+- [x] **Fact-checking précision >92%**
+- [x] **100+ langues supportées**
+- [x] **Live lecture <3s latency**
+- [x] **Interface intuitive**
 
 ### Module MedCare
 - [x] **Symptom analysis précis**

@@ -110,9 +110,12 @@ ia2good/
 
 **Infrastructure:**
 - Docker + Docker Compose
-- Kubernetes ready
+- Kubernetes (EKS/GKE/AKS)
+- Terraform for IaC
+- Alembic for database migrations
 - GitHub Actions CI/CD
 - Prometheus + Grafana monitoring
+- Let's Encrypt SSL/TLS
 
 ## 🚀 Quick Start
 
@@ -182,11 +185,29 @@ celery -A tasks.celery_app worker --loglevel=info
 
 ## 📖 Documentation
 
-- **[Backend README](./microservices/ia2good/README.md)** - Complete backend documentation
-- **[Implementation Checklist](./CHECKLIST_2_MODULE_IA2GOOD.md)** - Detailed implementation progress
+### Core Documentation
+- **[System Architecture](./docs/architecture/SYSTEM_OVERVIEW.md)** - Complete system architecture overview
+- **[API Documentation](./docs/api/README.md)** - RESTful API reference for all modules
+- **[Developer Setup Guide](./docs/guides/DEVELOPER_SETUP.md)** - Local development environment setup
+- **[Deployment Guide](./docs/guides/DEPLOYMENT_GUIDE.md)** - Docker, Kubernetes, and cloud deployment
+
+### Module Documentation
+- **[Backend README](./microservices/ia2good/README.md)** - IA2GOOD module backend documentation
+- **[Guardian Module](./microservices/guardian-agent/README.md)** - Security patrol management
+- **[EduVerify Module](./microservices/eduverify/README.md)** - Document verification system
+- **[MedCare Module](./microservices/medcare-ai/README.md)** - Telemedicine platform
+
+### Infrastructure Documentation
+- **[Infrastructure Progress](./INFRASTRUCTURE_PROGRESS.md)** - Infrastructure implementation status
+- **[Terraform Guide](./infrastructure/terraform/README.md)** - Cloud infrastructure as code
 - **[Database Migrations](./database/migrations/README.md)** - Database schema and migrations
-- **[API Documentation](http://localhost:8000/api/docs)** - Interactive API docs (Swagger UI)
-- **[Integration Guide](./INTEGRATION_IACHERIE.md)** - How to integrate with existing platforms
+- **[Kubernetes Manifests](./infrastructure/kubernetes/)** - K8s deployment configurations
+
+### Implementation Tracking
+- **[Checklist 1: Infrastructure](./CHECKLIST_1_INFRASTRUCTURE.md)** - Infrastructure implementation checklist
+- **[Checklist 2: IA2GOOD Module](./CHECKLIST_2_MODULE_IA2GOOD.md)** - IA2GOOD module progress
+- **[Checklist 3: Guardian & EduVerify](./CHECKLIST_3_MODULES_GUARDIAN_EDUVERIFY.md)** - Additional modules
+- **[Checklist 4: MedCare](./CHECKLIST_4_MEDCARE_INTEGRATION.md)** - Healthcare module integration
 
 ### API Endpoints
 

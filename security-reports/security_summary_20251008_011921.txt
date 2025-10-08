@@ -1,0 +1,8 @@
+IA2GOOD Security Scan Summary
+==============================
+Date: Wed Oct  8 01:19:21 UTC 2025
+Total Tests: 10
+Passed: 6
+Warnings: 5
+Failed: 0
+Success Rate: 60.0%

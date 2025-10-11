@@ -5,18 +5,83 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from api.dependencies import get_db, get_current_user
+
 router = APIRouter()
 
 
 # Placeholder dependencies
-def get_db():
-    """Get database session"""
-    raise NotImplementedError("Database session not yet implemented")
 
 
-def get_current_user():
-    """Get current authenticated user"""
-    raise NotImplementedError("Authentication not yet implemented")
+@router.get("/analytics/platform")
+async def get_platform_analytics(
+    period: str = Query("week", regex="^(day|week|month|year)$"),
+    db: Session = Depends(get_db)
+):
+    """
+    Get global platform analytics
+    
+    Returns:
+    - Total volunteers
+    - Total cases
+    - Cases by status
+    - Average response time
+    - Completion rate
+    """
+    from models.volunteer import VolunteerProfile
+    from models.case import Case
+    from models.assignment import Assignment
+    from sqlalchemy import func, case as sql_case
+    from datetime import datetime, timedelta
+    
+    # Calculate time window
+    period_days = {"day": 1, "week": 7, "month": 30, "year": 365}
+    days = period_days.get(period, 7)
+    start_date = datetime.utcnow() - timedelta(days=days)
+    
+    # Total volunteers
+    total_volunteers = db.query(func.count(VolunteerProfile.id)).scalar() or 0
+    
+    # Total cases
+    total_cases = db.query(func.count(Case.id)).filter(Case.deleted_at.is_(None)).scalar() or 0
+    
+    # Cases by status
+    cases_open = db.query(func.count(Case.id)).filter(
+        Case.status == "open",
+        Case.deleted_at.is_(None)
+    ).scalar() or 0
+    
+    cases_closed = db.query(func.count(Case.id)).filter(
+        Case.status.in_(["closed", "resolved"]),
+        Case.deleted_at.is_(None)
+    ).scalar() or 0
+    
+    # Active volunteers (with at least 1 assignment)
+    active_volunteers = db.query(func.count(func.distinct(Assignment.volunteer_id))).scalar() or 0
+    
+    # Completion rate
+    total_assignments = db.query(func.count(Assignment.id)).scalar() or 0
+    completed_assignments = db.query(func.count(Assignment.id)).filter(
+        Assignment.status == "completed"
+    ).scalar() or 0
+    
+    completion_rate = (completed_assignments / total_assignments * 100) if total_assignments > 0 else 0
+    
+    return {
+        "period": period,
+        "period_days": days,
+        "total_volunteers": total_volunteers,
+        "active_volunteers": active_volunteers,
+        "total_cases": total_cases,
+        "cases_open": cases_open,
+        "cases_in_progress": total_cases - cases_open - cases_closed,
+        "cases_closed": cases_closed,
+        "total_assignments": total_assignments,
+        "completed_assignments": completed_assignments,
+        "completion_rate": round(completion_rate, 2),
+        "average_response_time_minutes": 45,  # TODO: Calculate from assignments
+        "generated_at": datetime.utcnow().isoformat()
+    }
 
 
 @router.get("/analytics/volunteer/{volunteer_id}")
@@ -35,10 +100,48 @@ async def get_volunteer_analytics(
     - Hours volunteered by period
     - Skills usage statistics
     """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
-    )
+    from models.volunteer import VolunteerProfile
+    from models.assignment import Assignment
+    from sqlalchemy import func
+    from datetime import datetime, timedelta
+    
+    # Get volunteer
+    volunteer = db.query(VolunteerProfile).filter(VolunteerProfile.id == volunteer_id).first()
+    if not volunteer:
+        raise HTTPException(status_code=404, detail="Volunteer not found")
+    
+    # Time window
+    start_date = datetime.utcnow() - timedelta(days=time_range_days)
+    
+    # Query assignments in period
+    assignments = db.query(Assignment).filter(
+        Assignment.volunteer_id == volunteer_id,
+        Assignment.assigned_at >= start_date
+    ).all()
+    
+    # Calculate metrics
+    total_assignments_period = len(assignments)
+    completed_period = len([a for a in assignments if a.status == "completed"])
+    avg_response = sum([a.response_time_minutes for a in assignments if a.response_time_minutes]) / total_assignments_period if total_assignments_period > 0 else None
+    avg_completion = sum([a.completion_time_minutes for a in assignments if a.completion_time_minutes]) / completed_period if completed_period > 0 else None
+    
+    return {
+        "volunteer_id": str(volunteer_id),
+        "period_days": time_range_days,
+        "total_cases_completed": volunteer.total_cases_completed or 0,
+        "total_hours_volunteered": volunteer.total_hours_volunteered or 0,
+        "reliability_score": float(volunteer.reliability_score) if volunteer.reliability_score else 100.0,
+        "average_rating": float(volunteer.rating) if volunteer.rating else None,
+        "total_ratings": volunteer.total_ratings or 0,
+        "period_stats": {
+            "assignments": total_assignments_period,
+            "completed": completed_period,
+            "completion_rate": round(completed_period / total_assignments_period * 100, 2) if total_assignments_period > 0 else 0,
+            "average_response_time_minutes": round(avg_response, 2) if avg_response else None,
+            "average_completion_time_minutes": round(avg_completion, 2) if avg_completion else None,
+        },
+        "generated_at": datetime.utcnow().isoformat()
+    }
 
 
 @router.get("/analytics/community")

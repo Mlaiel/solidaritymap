@@ -5,7 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..schemas.matching import (
+from api.dependencies import get_db, get_current_user
+from api.schemas.matching import (
     AssignmentCreate,
     AssignmentResponse,
     AssignmentCompletion,
@@ -17,14 +18,7 @@ router = APIRouter()
 
 
 # Placeholder dependencies
-def get_db():
-    """Get database session"""
-    raise NotImplementedError("Database session not yet implemented")
 
-
-def get_current_user():
-    """Get current authenticated user"""
-    raise NotImplementedError("Authentication not yet implemented")
 
 
 @router.post("/assignments", response_model=AssignmentResponse, status_code=status.HTTP_201_CREATED)
@@ -63,10 +57,121 @@ async def get_my_assignments(
     
     Returns assignments for the authenticated volunteer
     """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
-    )
+    from models.assignment import Assignment
+    from models.volunteer import VolunteerProfile
+    from models.case import Case
+    import uuid
+    
+    # Helper function to get user_id from JWT
+    def get_user_id(user_dict):
+        return str(user_dict.get("user_id") or user_dict.get("id") or user_dict.get("sub"))
+    
+    # Get volunteer profile
+    volunteer = db.query(VolunteerProfile).filter(
+        VolunteerProfile.user_id == uuid.UUID(get_user_id(current_user))
+    ).first()
+    
+    if not volunteer:
+        return []
+    
+    # Query assignments
+    query = db.query(Assignment).filter(Assignment.volunteer_id == volunteer.id)
+    
+    if status_filter:
+        query = query.filter(Assignment.status == status_filter.value)
+    
+    assignments = query.order_by(Assignment.assigned_at.desc()).limit(50).all()
+    
+    # Format response
+    result = []
+    for a in assignments:
+        case = db.query(Case).filter(Case.id == a.case_id).first()
+        
+        result.append({
+            "id": str(a.id),
+            "case_id": str(a.case_id),
+            "volunteer_id": str(a.volunteer_id),
+            "status": a.status,
+            "match_score": float(a.match_score) if a.match_score else None,
+            "match_reasons": a.match_reasons or [],
+            "assigned_at": a.assigned_at.isoformat() if a.assigned_at else None,
+            "accepted_at": a.accepted_at.isoformat() if a.accepted_at else None,
+            "declined_at": a.declined_at.isoformat() if a.declined_at else None,
+            "started_at": a.started_at.isoformat() if a.started_at else None,
+            "completed_at": a.completed_at.isoformat() if a.completed_at else None,
+            "cancelled_at": a.cancelled_at.isoformat() if a.cancelled_at else None,
+            "response_time_minutes": a.response_time_minutes,
+            "completion_time_minutes": a.completion_time_minutes,
+            "completion_notes": a.completion_notes,
+            "volunteer_rating": a.volunteer_rating,
+            "volunteer_feedback": a.volunteer_feedback,
+            "reporter_rating": a.reporter_rating,
+            "reporter_feedback": a.reporter_feedback,
+            "case": {
+                "title": case.title if case else None,
+                "type": case.type if case else None,
+                "status": case.status if case else None,
+            } if case else None
+        })
+    
+    return result
+
+
+@router.get("/assignments")
+async def list_assignments(
+    status_filter: Optional[AssignmentStatus] = None,
+    limit: int = 20,
+    offset: int = 0,
+    db: Session = Depends(get_db)
+):
+    """
+    List all assignments (admin/moderator view)
+    
+    Returns paginated list of all assignments
+    """
+    from models.assignment import Assignment
+    from models.case import Case
+    
+    query = db.query(Assignment)
+    
+    if status_filter:
+        query = query.filter(Assignment.status == status_filter.value)
+    
+    assignments = query.order_by(Assignment.assigned_at.desc()).limit(limit).offset(offset).all()
+    
+    # Format response
+    result = []
+    for a in assignments:
+        case = db.query(Case).filter(Case.id == a.case_id).first()
+        
+        result.append({
+            "id": str(a.id),
+            "case_id": str(a.case_id),
+            "volunteer_id": str(a.volunteer_id),
+            "status": a.status,
+            "match_score": float(a.match_score) if a.match_score else None,
+            "match_reasons": a.match_reasons or [],
+            "assigned_at": a.assigned_at.isoformat() if a.assigned_at else None,
+            "accepted_at": a.accepted_at.isoformat() if a.accepted_at else None,
+            "declined_at": a.declined_at.isoformat() if a.declined_at else None,
+            "started_at": a.started_at.isoformat() if a.started_at else None,
+            "completed_at": a.completed_at.isoformat() if a.completed_at else None,
+            "cancelled_at": a.cancelled_at.isoformat() if a.cancelled_at else None,
+            "response_time_minutes": a.response_time_minutes,
+            "completion_time_minutes": a.completion_time_minutes,
+            "completion_notes": a.completion_notes,
+            "volunteer_rating": a.volunteer_rating,
+            "volunteer_feedback": a.volunteer_feedback,
+            "reporter_rating": a.reporter_rating,
+            "reporter_feedback": a.reporter_feedback,
+            "case": {
+                "title": case.title if case else None,
+                "type": case.type if case else None,
+                "status": case.status if case else None,
+            } if case else None
+        })
+    
+    return result
 
 
 @router.get("/assignments/{assignment_id}", response_model=AssignmentResponse)

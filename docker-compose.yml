@@ -1,22 +1,18 @@
-"""Docker Compose configuration for IA2GOOD module"""
-
 version: '3.8'
 
 services:
-  # PostgreSQL with PostGIS extension
   postgres:
     image: postgis/postgis:15-3.3
     container_name: ia2good-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ia2good
       POSTGRES_USER: ia2good
       POSTGRES_PASSWORD: ia2good_password
-      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=en_US.UTF-8"
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ia2good"]
       interval: 10s
@@ -25,10 +21,10 @@ services:
     networks:
       - ia2good_network
 
-  # Redis for caching and Celery broker
   redis:
     image: redis:7-alpine
     container_name: ia2good-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
@@ -41,80 +37,115 @@ services:
     networks:
       - ia2good_network
 
-  # FastAPI Backend
-  backend:
+  minio:
+    image: minio/minio:latest
+    container_name: ia2good-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - ia2good_network
+
+  ia2good-api:
     build:
       context: ./microservices/ia2good
       dockerfile: Dockerfile
-    container_name: ia2good-backend
+    container_name: ia2good-api
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
       REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
-      DEBUG: ${DEBUG:-false}
-      MAPBOX_API_KEY: ${MAPBOX_API_KEY:-}
+      PORT: 8001
     ports:
-      - "8000:8000"
+      - "8001:8001"
     volumes:
       - ./microservices/ia2good:/app
+      - /app/__pycache__
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
     networks:
       - ia2good_network
 
-  # Celery Worker for async tasks
-  celery_worker:
+  eduverify-api:
     build:
-      context: ./microservices/ia2good
+      context: ./microservices/eduverify
       dockerfile: Dockerfile
-    container_name: ia2good-celery-worker
+    container_name: eduverify-api
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      REDIS_URL: redis://redis:6379/1
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin123
+      S3_BUCKET_NAME: eduverify-content
+      PORT: 8002
+    ports:
+      - "8002:8002"
     volumes:
-      - ./microservices/ia2good:/app
+      - ./microservices/eduverify:/app
+      - /app/__pycache__
     depends_on:
-      - postgres
-      - redis
-    command: celery -A tasks.celery_app worker --loglevel=info
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8002 --reload
     networks:
       - ia2good_network
 
-  # Celery Beat for scheduled tasks
-  celery_beat:
+  medcare-api:
     build:
-      context: ./microservices/ia2good
+      context: ./microservices/medcare-ai
       dockerfile: Dockerfile
-    container_name: ia2good-celery-beat
+    container_name: medcare-api
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql://ia2good:ia2good_password@postgres:5432/ia2good
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      REDIS_URL: redis://redis:6379/2
+      PORT: 8003
+    ports:
+      - "8003:8003"
     volumes:
-      - ./microservices/ia2good:/app
+      - ./microservices/medcare-ai:/app
+      - /app/__pycache__
     depends_on:
-      - postgres
-      - redis
-    command: celery -A tasks.celery_app beat --loglevel=info
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8003 --reload
     networks:
       - ia2good_network
 
 volumes:
   postgres_data:
-    driver: local
   redis_data:
-    driver: local
+  minio_data:
 
 networks:
   ia2good_network:

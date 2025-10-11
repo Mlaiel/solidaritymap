@@ -26,7 +26,7 @@ import {
   PawPrint,
   Handshake
 } from '@phosphor-icons/react'
-import { useKV } from '@github/spark/hooks'
+import { useKV } from '@/hooks/useKV'
 import { CaseReport, VolunteerActivity, ImpactStats, CommunityStats } from '@/lib/types'
 import { calculateImpactStats, calculateCommunityStats } from '@/lib/statistics'
 import { useTranslation } from '@/hooks/useTranslation'

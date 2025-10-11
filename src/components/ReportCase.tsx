@@ -17,9 +17,10 @@ import { Plus, MapPin, Camera, Heart, Dog } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useGeolocation, formatDistance } from '@/lib/geolocation';
 import { CaseReport, Location } from '@/lib/types';
-import { useKV } from '@github/spark/hooks';
+import { useKV } from '@/hooks/useKV';
 import { VoiceControls } from './VoiceControls';
 import { useTranslation } from '@/hooks/useTranslation';
+import { FileUpload } from './FileUpload';
 
 interface ReportCaseProps {
   onReportSubmitted: (report: CaseReport) => void;
@@ -32,9 +33,15 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
   const [description, setDescription] = useState('');
   const [urgency, setUrgency] = useState<'low' | 'medium' | 'high'>('medium');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<string[]>([]);
   const [cases, setCases] = useKV<CaseReport[]>('solidarity-cases', []);
   
   const { location, error, loading, getCurrentLocation } = useGeolocation();
+
+  const handleFileUpload = (urls: string[]) => {
+    setUploadedFiles((prev) => [...prev, ...urls]);
+    toast.success(`${urls.length} fichier(s) téléchargé(s)`);
+  };
 
   const handleSubmit = async () => {
     if (!description.trim()) {
@@ -58,7 +65,8 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
         urgency,
         status: 'open',
         reportedAt: new Date().toISOString(),
-        tags: []
+        tags: [],
+        media: uploadedFiles.length > 0 ? uploadedFiles : undefined,
       };
 
       // Add to persistent storage
@@ -69,6 +77,7 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
       // Reset form
       setDescription('');
       setUrgency('medium');
+      setUploadedFiles([]);
       setIsOpen(false);
       
       toast.success(t(type === 'homeless' ? 'report.success.person' : 'report.success.animal'));
@@ -94,7 +103,7 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="sm:max-w-md" aria-describedby="report-dialog-description">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="report-dialog-description">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Heart className="text-primary" weight="fill" />
@@ -103,7 +112,9 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
           <p id="report-dialog-description" className="text-sm text-muted-foreground">
             {t('report.subtitle')}
           </p>
-        </DialogHeader>        <div className="space-y-4 py-4">
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
           {/* Location Status */}
           <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
             <div className="flex items-center gap-2">
@@ -169,6 +180,21 @@ export function ReportCase({ onReportSubmitted }: ReportCaseProps) {
             </div>
           </div>
           
+          {/* File Upload */}
+          <div className="space-y-2">
+            <Label>{t('report.attachMedia')}</Label>
+            <FileUpload
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+              maxSize={10}
+              onUploadComplete={handleFileUpload}
+            />
+            {uploadedFiles.length > 0 && (
+              <p className="text-xs text-green-600">
+                {uploadedFiles.length} fichier(s) attaché(s)
+              </p>
+            )}
+          </div>
+
           {/* Urgency */}
           <div className="space-y-2">
             <Label htmlFor="urgency">{t('report.urgencyLevel')}</Label>

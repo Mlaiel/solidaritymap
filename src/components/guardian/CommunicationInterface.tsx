@@ -27,7 +27,7 @@ export const CommunicationInterface: React.FC<CommunicationInterfaceProps> = ({
   const [textInput, setTextInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentTranscript, setCurrentTranscript] = useState('');
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const recognitionRef = useRef<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Initialize Speech Recognition
@@ -40,9 +40,9 @@ export const CommunicationInterface: React.FC<CommunicationInterfaceProps> = ({
       recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'fr-FR';
 
-      recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
+      recognitionRef.current.onresult = (event: any) => {
         const transcript = Array.from(event.results)
-          .map((result) => result[0].transcript)
+          .map((result: any) => result[0].transcript)
           .join('');
 
         setCurrentTranscript(transcript);

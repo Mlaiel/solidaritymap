@@ -7,9 +7,9 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Microphone, MicrophoneSlash, Volume2 } from '@phosphor-icons/react';
+import { Microphone, MicrophoneSlash, SpeakerHigh } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { useKV } from '@github/spark/hooks';
+import { useKV } from '@/hooks/useKV';
 
 interface VoiceControlsProps {
   onVoiceInput?: (text: string) => void;
@@ -137,7 +137,7 @@ export function VoiceControls({ onVoiceInput, isListening = false, disabled = fa
         aria-label="Hear app description"
         title="Click to hear app description"
       >
-        <Volume2 size={16} />
+        <SpeakerHigh size={16} />
         <span className="hidden sm:inline">Speak</span>
       </Button>
     </div>
@@ -147,8 +147,8 @@ export function VoiceControls({ onVoiceInput, isListening = false, disabled = fa
 // Extended Speech Recognition interface for TypeScript
 declare global {
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
   }
 }
 
@@ -158,13 +158,13 @@ interface SpeechRecognition extends EventTarget {
   lang: string;
   maxAlternatives: number;
   serviceURI: string;
-  grammars: SpeechGrammarList;
+  grammars: any; // SpeechGrammarList not widely supported
   onaudiostart: ((this: SpeechRecognition, ev: Event) => any) | null;
   onaudioend: ((this: SpeechRecognition, ev: Event) => any) | null;
   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
-  onerror: ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => any) | null;
-  onnomatch: ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any) | null;
-  onresult: ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any) | null;
+  onerror: ((this: SpeechRecognition, ev: any) => any) | null;
+  onnomatch: ((this: SpeechRecognition, ev: any) => any) | null;
+  onresult: ((this: SpeechRecognition, ev: any) => any) | null;
   onsoundstart: ((this: SpeechRecognition, ev: Event) => any) | null;
   onsoundend: ((this: SpeechRecognition, ev: Event) => any) | null;
   onspeechstart: ((this: SpeechRecognition, ev: Event) => any) | null;

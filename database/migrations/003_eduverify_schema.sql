@@ -188,7 +188,7 @@ CREATE TABLE eduverify_explanations (
     examples TEXT[],
     
     -- References
-    references JSONB DEFAULT '[]'::JSONB,  -- [{title, authors, year, url, doi}]
+    reference_list JSONB DEFAULT '[]'::JSONB,  -- [{title, authors, year, url, doi}]
     
     -- Language
     language VARCHAR(10) DEFAULT 'fr',

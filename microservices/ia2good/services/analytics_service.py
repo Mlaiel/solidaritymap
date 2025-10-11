@@ -6,9 +6,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy import func, and_
 
-from ..models.case import Case
-from ..models.volunteer import VolunteerProfile
-from ..models.assignment import Assignment
+from models.case import Case
+from models.volunteer import VolunteerProfile
+from models.assignment import Assignment
 
 
 class AnalyticsService:

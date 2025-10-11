@@ -4,10 +4,10 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from ...services.geo_service import GeoService
-from ...services.case_service import CaseService
-from ..dependencies import get_db, get_optional_user
-from ..schemas.case import CaseResponse
+from services.geo_service import GeoService
+from services.case_service import CaseService
+from api.dependencies import get_db, get_optional_user
+from api.schemas.case import CaseResponse
 
 router = APIRouter()
 
@@ -57,43 +57,74 @@ async def get_nearby_cases(
         Authenticated users may see additional details.
     """
     try:
-        # Initialize service
-        case_service = CaseService(db)
+        # Direct query using PostGIS
+        from models.case import Case
+        from geoalchemy2.functions import ST_DWithin, ST_Transform, ST_GeomFromText, ST_Distance
+        from sqlalchemy import func
         
-        # Get nearby cases using PostGIS
-        # The service handles the complex PostGIS query
-        cases = case_service.get_cases_by_location(
-            latitude=latitude,
-            longitude=longitude,
-            radius_km=radius_km,
-            case_type=case_type,
-            urgency_min=urgency_min
+        # Create point for search center
+        search_point = f'POINT({longitude} {latitude})'
+        
+        # Query cases within radius using PostGIS
+        query = db.query(Case).filter(
+            Case.deleted_at.is_(None),
+            Case.status == "open"
         )
         
-        # Calculate distance for each case (for sorting)
-        geo_service = GeoService()
-        cases_with_distance = []
-        
-        for case in cases:
-            # Extract lat/lon from PostGIS POINT
-            # In production, this would use ST_X(), ST_Y()
-            distance = geo_service.calculate_distance_km(
-                latitude, longitude,
-                case.location.latitude if hasattr(case.location, 'latitude') else 0,
-                case.location.longitude if hasattr(case.location, 'longitude') else 0
+        # Add spatial filter
+        query = query.filter(
+            ST_DWithin(
+                ST_Transform(func.ST_GeomFromWKB(Case.location), 3857),
+                ST_Transform(ST_GeomFromText(search_point, 4326), 3857),
+                radius_km * 1000  # Convert km to meters
             )
-            
-            # Add distance to response metadata
-            case_data = CaseResponse.from_orm(case)
-            # Could add distance as metadata
-            # case_data.metadata = {"distance_km": round(distance, 2)}
-            cases_with_distance.append((distance, case_data))
+        )
         
-        # Sort by distance (closest first)
-        cases_with_distance.sort(key=lambda x: x[0])
-        sorted_cases = [case for _, case in cases_with_distance]
+        # Add type filter if provided
+        if case_type:
+            query = query.filter(Case.type == case_type)
         
-        return sorted_cases
+        # Add urgency filter if provided
+        if urgency_min:
+            query = query.filter(Case.urgency_level >= urgency_min)
+        
+        # Calculate distance and order by closest
+        query = query.order_by(
+            ST_Distance(
+                ST_Transform(func.ST_GeomFromWKB(Case.location), 3857),
+                ST_Transform(ST_GeomFromText(search_point, 4326), 3857)
+            )
+        )
+        
+        cases = query.limit(20).all()
+        
+        # Convert to response format
+        from geoalchemy2 import shape as geoshape
+        result = []
+        for case in cases:
+            location_shape = geoshape.to_shape(case.location)
+            result.append(CaseResponse(
+                id=str(case.id),
+                user_id=str(case.user_id),
+                type=case.type,
+                status=case.status,
+                title=case.title,
+                description=case.description,
+                location={"latitude": location_shape.y, "longitude": location_shape.x} if case.location else None,
+                address=case.address,
+                city=case.city,
+                country=case.country,
+                urgency_level=case.urgency_level,
+                tags=case.tags or [],
+                volunteers_needed=case.volunteers_needed,
+                volunteers_assigned=case.volunteers_assigned,
+                views_count=case.views_count,
+                shares_count=case.shares_count,
+                created_at=case.created_at.isoformat() if case.created_at else None,
+                updated_at=case.updated_at.isoformat() if case.updated_at else None,
+            ))
+        
+        return result
         
     except ValueError as e:
         # Business logic errors (e.g., invalid parameters)
@@ -108,6 +139,31 @@ async def get_nearby_cases(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve nearby cases: {str(e)}"
         )
+
+
+# Alias for backward compatibility
+@router.get("/geolocation/nearby-cases", response_model=List[CaseResponse])
+async def get_nearby_cases_alias(
+    latitude: float = Query(..., ge=-90, le=90, description="Latitude"),
+    longitude: float = Query(..., ge=-180, le=180, description="Longitude"),
+    radius_km: int = Query(10, ge=1, le=100, description="Radius in km"),
+    case_type: Optional[str] = Query(None),
+    urgency_min: Optional[int] = Query(None, ge=1, le=10),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_optional_user)
+):
+    """
+    Alias for /geolocation/nearby for backward compatibility
+    """
+    return await get_nearby_cases(
+        latitude=latitude,
+        longitude=longitude,
+        radius_km=radius_km,
+        case_type=case_type,
+        urgency_min=urgency_min,
+        db=db,
+        current_user=current_user
+    )
 
 
 @router.get("/geolocation/heatmap")
@@ -176,18 +232,6 @@ async def calculate_optimal_route(
             "Requires TSP algorithm implementation. "
             "Use GeoService.calculate_distance_km for distances."
         )
-    )
-    db: Session = Depends(get_db)
-):
-    """
-    Calculate optimal route for multiple cases
-    
-    Uses traveling salesman problem algorithm
-    Returns optimized route order and estimated travel times
-    """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Endpoint not yet implemented"
     )
 
 

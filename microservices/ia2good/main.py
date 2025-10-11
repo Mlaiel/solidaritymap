@@ -3,8 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .config import settings
-from .api.routes import cases, volunteers, matching, assignments, geolocation, analytics
+from config import settings
+from api.routes import cases, volunteers, matching, assignments, geolocation, analytics, auth, issues, events, campaigns, media, chat
 
 # Create FastAPI app
 app = FastAPI(
@@ -16,11 +16,11 @@ app = FastAPI(
     openapi_url="/api/openapi.json"
 )
 
-# CORS middleware
+# CORS middleware - Allow all origins in development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=True,
+    allow_origins=["*"],  # Allow all origins
+    allow_credentials=False,  # Must be False when allow_origins=["*"]
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -48,12 +48,21 @@ async def root():
 
 
 # Include routers
+app.include_router(auth.router, prefix="/api/v1/ia2good", tags=["Authentication"])
 app.include_router(cases.router, prefix="/api/v1/ia2good", tags=["Cases"])
 app.include_router(volunteers.router, prefix="/api/v1/ia2good", tags=["Volunteers"])
 app.include_router(matching.router, prefix="/api/v1/ia2good", tags=["Matching"])
 app.include_router(assignments.router, prefix="/api/v1/ia2good", tags=["Assignments"])
 app.include_router(geolocation.router, prefix="/api/v1/ia2good", tags=["Geolocation"])
 app.include_router(analytics.router, prefix="/api/v1/ia2good", tags=["Analytics"])
+# Civic engagement modules
+app.include_router(issues.router, prefix="/api/v1/ia2good", tags=["Issues"])
+app.include_router(events.router, prefix="/api/v1/ia2good", tags=["Events"])
+app.include_router(campaigns.router, prefix="/api/v1/ia2good", tags=["Campaigns"])
+# Real-time communication
+app.include_router(chat.router, prefix="/api/v1/ia2good", tags=["Chat"])
+# Media and streaming
+app.include_router(media.router, prefix="/api/v1/ia2good", tags=["Media"])
 
 
 # Exception handlers

@@ -1,7 +1,7 @@
 """
 Patient model for MedCare-AI
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from uuid import UUID
 from datetime import date
@@ -53,5 +53,4 @@ class Patient(PatientBase):
     emergency_contact: Optional[EmergencyContact]
     insurance_info: Optional[InsuranceInfo]
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

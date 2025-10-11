@@ -1,7 +1,7 @@
 """
 Prescription model for MedCare-AI
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from uuid import UUID
 from datetime import date, datetime
@@ -20,23 +20,25 @@ class PrescriptionBase(BaseModel):
     instructions: Optional[str] = None
     valid_until: date
 
-class PrescriptionCreate(PrescriptionBase):
+class PrescriptionCreate(BaseModel):
     """Prescription creation model"""
-    consultation_id: UUID
+    consultation_id: Optional[UUID] = None
     patient_id: UUID
+    medications: List[Medication]
+    instructions: Optional[str] = None
+    valid_until: Optional[date] = None  # Auto-calculated if not provided
 
 class Prescription(PrescriptionBase):
     """Complete prescription model"""
     id: UUID
-    consultation_id: UUID
+    consultation_id: Optional[UUID] = None
     patient_id: UUID
     doctor_id: UUID
     qr_code: str
     dispensed: bool = False
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class PrescriptionVerification(BaseModel):
     """Prescription verification result"""

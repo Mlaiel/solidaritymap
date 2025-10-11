@@ -16,7 +16,8 @@ import { toast } from 'sonner';
 import { CaseReport, Location } from '@/lib/types';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatTimeAgo, formatDistance, calculateDistance, useGeolocation } from '@/lib/geolocation';
-import { useKV } from '@github/spark/hooks';
+import { useKV } from '@/hooks/useKV';
+import { CaseDetailModal } from './CaseDetailModal';
 
 interface CaseListProps {
   cases: CaseReport[];
@@ -29,9 +30,33 @@ export function CaseList({ cases, onCaseUpdate }: CaseListProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'in-progress' | 'helped'>('all');
   const [selectedCase, setSelectedCase] = useState<CaseReport | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [storedCases, setStoredCases] = useKV<CaseReport[]>('solidarity-cases', []);
   
   const { location } = useGeolocation();
+
+  const openDetailModal = (caseItem: CaseReport) => {
+    setSelectedCase(caseItem);
+    setIsDetailModalOpen(true);
+  };
+
+  const closeDetailModal = () => {
+    setIsDetailModalOpen(false);
+    setSelectedCase(null);
+  };
+
+  const handleTakeAction = (caseId: string) => {
+    const caseToUpdate = cases.find(c => c.id === caseId);
+    if (caseToUpdate) {
+      onCaseUpdate({
+        ...caseToUpdate,
+        status: 'in-progress',
+        volunteerId: 'current-user-id',
+      });
+      toast.success('Action prise pour le cas');
+      closeDetailModal();
+    }
+  };
 
   // Filter cases based on selected filters
   const filteredCases = cases.filter(case_ => {
@@ -55,8 +80,8 @@ export function CaseList({ cases, onCaseUpdate }: CaseListProps) {
     const updatedCase: CaseReport = {
       ...caseReport,
       status: newStatus,
-      helpedAt: newStatus === 'helped' ? new Date().toISOString() : caseReport.helpedAt,
-      helpedBy: newStatus === 'helped' ? t('cases.anonymousVolunteer') : caseReport.helpedBy
+      resolvedAt: newStatus === 'helped' ? new Date().toISOString() : caseReport.resolvedAt,
+      volunteerId: newStatus === 'helped' ? 'anonymous-volunteer' : caseReport.volunteerId
     };
 
     // Update in persistent storage
@@ -117,7 +142,7 @@ export function CaseList({ cases, onCaseUpdate }: CaseListProps) {
             }}
             onClick={() => {
               setSelectedCase(caseReport);
-              setIsDialogOpen(true);
+              setIsDetailModalOpen(true);
             }}
           >
             <CardContent className="p-4">
@@ -264,14 +289,14 @@ export function CaseList({ cases, onCaseUpdate }: CaseListProps) {
               </div>
             )}
 
-            {caseReport.status === 'helped' && caseReport.helpedAt && (
+            {caseReport.status === 'helped' && caseReport.resolvedAt && (
               <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
                 <div className="flex items-center gap-2 text-green-800 mb-1">
                   <CheckCircle className="text-green-600" size={18} />
                   <span className="font-medium">Help has been provided</span>
                 </div>
                 <p className="text-sm text-green-700">
-                  Assistance completed {formatTimeAgo(caseReport.helpedAt)}
+                  Assistance completed {formatTimeAgo(caseReport.resolvedAt)}
                 </p>
               </div>
             )}
@@ -347,6 +372,16 @@ export function CaseList({ cases, onCaseUpdate }: CaseListProps) {
           ))}
         </div>
       )}
+
+      {/* Modal de détails avec chat */}
+      <CaseDetailModal
+        case={selectedCase}
+        isOpen={isDetailModalOpen}
+        onClose={closeDetailModal}
+        currentUserId="current-user-id"
+        currentUserName="Utilisateur"
+        onTakeAction={handleTakeAction}
+      />
     </div>
   );
 }

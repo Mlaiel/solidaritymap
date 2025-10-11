@@ -1,3 +1,0 @@
-"""
-Guardian-Agent Tests Package
-"""

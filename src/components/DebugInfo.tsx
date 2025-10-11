@@ -22,7 +22,7 @@ import {
   Database
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { useKV } from '@github/spark/hooks';
+import { useKV } from '@/hooks/useKV';
 import { CaseReport } from '@/lib/types';
 
 interface DebugInfoProps {
@@ -46,9 +46,18 @@ export function DebugInfo({ cases, onDataReset }: DebugInfoProps) {
     setIsOpen(false);
   };
 
+  const safeParseJSON = (value: any, fallback = {}) => {
+    if (typeof value === 'object' && value !== null) return value;
+    try {
+      return JSON.parse(value || '{}');
+    } catch {
+      return fallback;
+    }
+  };
+
   const exportData = () => {
-    const notificationData = JSON.parse(notifications || '{}');
-    const accessibilityData = JSON.parse(accessibility || '{}');
+    const notificationData = safeParseJSON(notifications);
+    const accessibilityData = safeParseJSON(accessibility);
     
     const data = {
       cases: storedCases,
@@ -75,8 +84,8 @@ export function DebugInfo({ cases, onDataReset }: DebugInfoProps) {
     totalCases: storedCases?.length || 0,
     openCases: storedCases?.filter(c => c.status === 'open').length || 0,
     helpedCases: storedCases?.filter(c => c.status === 'helped').length || 0,
-    hasNotificationSettings: Object.keys(JSON.parse(notifications || '{}')).length > 0,
-    hasAccessibilitySettings: Object.keys(JSON.parse(accessibility || '{}')).length > 0
+    hasNotificationSettings: Object.keys(safeParseJSON(notifications)).length > 0,
+    hasAccessibilitySettings: Object.keys(safeParseJSON(accessibility)).length > 0
   };
 
   const systemChecks = [

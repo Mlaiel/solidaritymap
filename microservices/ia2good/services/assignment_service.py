@@ -5,8 +5,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from ..schemas.matching import AssignmentCreate, AssignmentCompletion, RatingData
-from ..models.assignment import Assignment
+from api.schemas.matching import AssignmentCreate, AssignmentCompletion, RatingData
+from models.assignment import Assignment
 
 
 class AssignmentService:

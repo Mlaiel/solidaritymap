@@ -9,27 +9,18 @@ from typing import Optional
 from models.medical_record import (
     SymptomReportCreate, SymptomReportWithAnalysis
 )
+from utils.database import get_db
+from utils.auth import get_current_user
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/medcare/symptoms", tags=["Symptoms"])
-
-
-async def get_current_user():
-    """Get authenticated user - placeholder for auth integration"""
-    # TODO: Implement real authentication
-    return {"id": UUID("00000000-0000-0000-0000-000000000000"), "name": "Test User"}
-
-
-async def get_db():
-    """Get database session - placeholder for DB integration"""
-    # TODO: Implement real database connection
-    yield None
 
 
 @router.post("/report", response_model=SymptomReportWithAnalysis, status_code=status.HTTP_201_CREATED)
 async def report_symptoms(
     symptom_data: SymptomReportCreate,
     current_user: dict = Depends(get_current_user),
-    db = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Report symptoms for AI analysis
@@ -82,9 +73,32 @@ async def report_symptoms(
             created_at=datetime.now()
         )
         
-        # TODO: Save to database when DB is configured
-        # db.add(report)
-        # db.commit()
+        # Sauvegarder en base de données PostgreSQL
+        try:
+            import json
+            from sqlalchemy import text
+            query = text("""
+                INSERT INTO medcare_symptom_reports 
+                (id, patient_id, symptoms, severity, duration_hours, body_parts, images, ai_analysis, created_at)
+                VALUES (:id, :patient_id, CAST(:symptoms AS jsonb), :severity, :duration_hours, :body_parts, :images, CAST(:ai_analysis AS jsonb), :created_at)
+            """)
+            
+            await db.execute(query, {
+                "id": str(report_id),
+                "patient_id": str(symptom_data.patient_id),
+                "symptoms": json.dumps(symptom_data.symptoms),
+                "severity": symptom_data.severity,
+                "duration_hours": symptom_data.duration_hours,
+                "body_parts": symptom_data.body_parts,
+                "images": symptom_data.images,
+                "ai_analysis": json.dumps(analysis),
+                "created_at": datetime.now()
+            })
+            await db.commit()
+            print(f"✅ Symptom report {report_id} saved to DB")
+        except Exception as db_error:
+            print(f"❌ DB Save Error: {db_error}")
+            await db.rollback()
         
         return response
         
@@ -99,19 +113,51 @@ async def report_symptoms(
 async def get_symptom_report(
     report_id: UUID,
     current_user: dict = Depends(get_current_user),
-    db = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Get a specific symptom report by ID
     
     Returns the symptom report with AI analysis results.
     """
-    # TODO: Implement retrieval from database when DB is configured
-    # For now, return 404 with helpful message
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Symptom report {report_id} not found. Database connection not yet configured."
-    )
+    from sqlalchemy import text
+    from datetime import datetime
+    
+    try:
+        query = text("""
+            SELECT id, patient_id, symptoms, severity, duration_hours, 
+                   body_parts, images, ai_analysis, created_at
+            FROM medcare_symptom_reports
+            WHERE id = :report_id
+        """)
+        
+        result = await db.execute(query, {"report_id": str(report_id)})
+        row = result.fetchone()
+        
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Symptom report {report_id} not found"
+            )
+        
+        return SymptomReportWithAnalysis(
+            id=row[0],
+            patient_id=row[1],
+            symptoms=row[2],
+            severity=row[3],
+            duration_hours=row[4],
+            body_parts=row[5] or [],
+            images=row[6] or [],
+            ai_analysis=row[7],
+            created_at=row[8]
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error retrieving symptom report: {str(e)}"
+        )
 
 
 @router.get("/patient/{patient_id}", response_model=list[SymptomReportWithAnalysis])
@@ -120,7 +166,7 @@ async def get_patient_symptom_history(
     limit: int = 10,
     offset: int = 0,
     current_user: dict = Depends(get_current_user),
-    db = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Get symptom report history for a patient
@@ -128,5 +174,42 @@ async def get_patient_symptom_history(
     Returns list of all symptom reports for the patient,
     ordered by most recent first.
     """
-    # TODO: Implement retrieval from database
-    return []
+    from sqlalchemy import text
+    
+    try:
+        query = text("""
+            SELECT id, patient_id, symptoms, severity, duration_hours, 
+                   body_parts, images, ai_analysis, created_at
+            FROM medcare_symptom_reports
+            WHERE patient_id = :patient_id
+            ORDER BY created_at DESC
+            LIMIT :limit OFFSET :offset
+        """)
+        
+        result = await db.execute(query, {
+            "patient_id": str(patient_id),
+            "limit": limit,
+            "offset": offset
+        })
+        rows = result.fetchall()
+        
+        reports = []
+        for row in rows:
+            reports.append(SymptomReportWithAnalysis(
+                id=row[0],
+                patient_id=row[1],
+                symptoms=row[2],
+                severity=row[3],
+                duration_hours=row[4],
+                body_parts=row[5] or [],
+                images=row[6] or [],
+                ai_analysis=row[7],
+                created_at=row[8]
+            ))
+        
+        return reports
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error retrieving symptom history: {str(e)}"
+        )

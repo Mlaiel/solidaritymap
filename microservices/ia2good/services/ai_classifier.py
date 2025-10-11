@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from ..models.case import Case
+from models.case import Case
 
 
 class AIClassifierService:

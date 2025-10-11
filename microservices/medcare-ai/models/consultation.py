@@ -1,7 +1,7 @@
 """
 Consultation model for MedCare-AI
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from uuid import UUID
 from datetime import datetime
@@ -57,12 +57,11 @@ class Consultation(ConsultationBase):
     amount: Optional[float] = None
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ConsultationRequest(BaseModel):
     """Request for a consultation"""
-    symptom_report_id: UUID
+    symptom_report_id: Optional[UUID] = None
     preferred_specialty: Optional[str] = None
     urgency: str  # emergency, urgent, routine
     preferred_time: Optional[datetime] = None

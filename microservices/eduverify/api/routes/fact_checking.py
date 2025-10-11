@@ -7,26 +7,25 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..models.fact_check import (
+from models.fact_check import (
     FactCheck,
     FactCheckRequest,
     FactCheckList,
 )
-from ..services.fact_checker import FactCheckerService
+from services.fact_checker import FactCheckerService
+from database import get_db, FactCheckModel
+import uuid as uuid_lib
+from datetime import datetime
 
 router = APIRouter(prefix="/eduverify/fact-check", tags=["eduverify-fact-checking"])
 
 
-# TODO: Implement database dependency
-def get_db():
-    """Database session dependency"""
-    pass
-
-
-# TODO: Implement auth dependency
 def get_current_user():
-    """Get current authenticated user"""
-    pass
+    """Get current authenticated user - Simple UUID for now"""
+    class User:
+        def __init__(self):
+            self.id = uuid_lib.uuid4()
+    return User()
 
 
 @router.post("", response_model=FactCheck, status_code=201)
@@ -67,28 +66,59 @@ async def check_fact(
     try:
         checker = FactCheckerService()
         
-        # TODO: Perform fact-check
-        # result = await checker.check_fact(request.claim, request.context)
-        
-        # TODO: Save to database
-        
-        # Mock response
-        from datetime import datetime
-        from uuid import uuid4
-        
-        return FactCheck(
-            id=uuid4(),
-            content_id=request.content_id,
-            user_id=uuid4(),
+        # REAL FACT-CHECKING - No mock!
+        result = await checker.check_fact(
             claim=request.claim,
-            verdict="unverified",
-            confidence=0.0,
-            sources=[],
-            explanation="Fact-checking service not yet implemented",
+            context=request.context or "",
+            language=request.language
+        )
+        
+        # SAVE TO DATABASE
+        fact_check_record = FactCheckModel(
+            id=result["id"],
+            content_id=request.content_id,
+            user_id=current_user.id,
+            claim=request.claim,
+            verification_result=result["verdict"],  # Map to correct column name
+            confidence=result["confidence_score"],  # Map to correct column name
+            verification_text=result["explanation"],  # Map to correct column name
+            sources=result["sources"],  # JSON field
+            num_sources=len(result["sources"]),
             context=request.context,
-            ai_reasoning=None,
-            human_verified=False,
-            created_at=datetime.now(),
+            language=request.language,
+            created_at=datetime.utcnow()
+        )
+        
+        db.add(fact_check_record)
+        db.commit()
+        db.refresh(fact_check_record)
+        
+        # Map verdict to enum format
+        verdict_map = {
+            "verified": "true",
+            "partially_verified": "half_true",
+            "false": "false",
+            "unverifiable": "unverified"
+        }
+        
+        # Return FactCheck model
+        return FactCheck(
+            id=fact_check_record.id,
+            content_id=fact_check_record.content_id,
+            user_id=fact_check_record.user_id,
+            claim=fact_check_record.claim,
+            verdict=verdict_map.get(fact_check_record.verification_result, "unverified"),
+            confidence=fact_check_record.confidence,
+            explanation=fact_check_record.verification_text,
+            sources=[{
+                "title": s.get("title", ""),
+                "url": s.get("url", ""),
+                "credibility_score": s.get("credibility_score", 0.5),
+                "excerpt": s.get("snippet", "")
+            } for s in result["sources"]],
+            context=fact_check_record.context,
+            ai_reasoning=result.get("explanation", fact_check_record.verification_text),
+            created_at=fact_check_record.created_at
         )
         
     except Exception as e:

@@ -11,17 +11,18 @@ export interface Location {
 
 export interface CaseReport {
   id: string;
-  type: 'homeless' | 'animal';
+  type: 'homeless' | 'animal' | 'medical' | 'emergency' | 'other';
   location: Location;
   address?: string;
   description: string;
-  urgency: 'low' | 'medium' | 'high';
+  urgency: 'low' | 'medium' | 'high' | 'critical';
   status: 'open' | 'in-progress' | 'helped' | 'closed';
-  photo?: string;
   reportedAt: string;
-  helpedAt?: string;
-  helpedBy?: string;
   tags: string[];
+  photos?: string[];
+  media?: string[]; // URLs des fichiers uploadés
+  volunteerId?: string;
+  resolvedAt?: string;
 }
 
 export interface Volunteer {

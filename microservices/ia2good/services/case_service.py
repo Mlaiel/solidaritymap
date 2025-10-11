@@ -6,9 +6,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 
-from ..schemas.case import CaseCreate, CaseUpdate, CaseFilters
-from ..models.case import Case
-from ..models.activity import ActivityLog
+from api.schemas.case import CaseCreate, CaseUpdate, CaseFilters
+from models.case import Case
+from models.activity import ActivityLog
 
 
 class CaseService:
@@ -339,7 +339,7 @@ class CaseService:
             user_id=user_id,
             activity_type=activity_type,
             description=description,
-            metadata=metadata or {}
+            meta=metadata or {}
         )
         self.db.add(activity)
         self.db.commit()

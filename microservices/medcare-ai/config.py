@@ -16,7 +16,11 @@ class Settings:
     # Database
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        "postgresql://postgres:postgres@localhost:5432/ia2good"
+        "postgresql://ia2good:ia2good_password@localhost:5432/ia2good"
+    )
+    ASYNC_DATABASE_URL: str = os.getenv(
+        "ASYNC_DATABASE_URL",
+        "postgresql+asyncpg://ia2good:ia2good_password@localhost:5432/ia2good"
     )
     
     # JWT Authentication

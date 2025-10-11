@@ -7,29 +7,49 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, BackgroundTasks
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
+import os
+import uuid as uuid_lib
+from datetime import datetime
+import boto3
+from botocore.exceptions import ClientError
 
-from ..models.content import (
+from models.content import (
     Content,
     ContentUpload,
     ContentList,
     ContentType,
     LiveLectureStart,
 )
-from ..services.content_processor import ContentProcessorService
+from services.content_processor import ContentProcessorService
+from database import get_db, ContentModel
+from config import settings
 
 router = APIRouter(prefix="/eduverify/content", tags=["eduverify-content"])
 
 
-# TODO: Implement database dependency
-def get_db():
-    """Database session dependency"""
-    pass
+# S3/MinIO client configuration
+def get_s3_client():
+    """Get S3/MinIO client"""
+    try:
+        return boto3.client(
+            's3',
+            endpoint_url=settings.S3_ENDPOINT,
+            aws_access_key_id=settings.S3_ACCESS_KEY,
+            aws_secret_access_key=settings.S3_SECRET_KEY,
+            region_name='us-east-1'
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"S3 configuration error: {str(e)}")
 
 
 # TODO: Implement auth dependency
 def get_current_user():
     """Get current authenticated user"""
-    pass
+    # Mock user for now - replace with real JWT auth
+    class MockUser:
+        id = uuid_lib.uuid4()
+        email = "test@example.com"
+    return MockUser()
 
 
 @router.post("/upload", response_model=Content, status_code=201)
@@ -39,28 +59,29 @@ async def upload_content(
     subject: Optional[str] = Form(None),
     topic: Optional[str] = Form(None),
     language: str = Form(default="fr"),
-    file: Optional[UploadFile] = File(None),
+    dialect: Optional[str] = Form(None),
     text: Optional[str] = Form(None),
     url: Optional[str] = Form(None),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
+    file: Optional[UploadFile] = File(None),
+    background_tasks: BackgroundTasks = None,
     current_user = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Upload educational content
+    Upload educational content (multi-format support)
     
-    Supports:
-    - Direct text
-    - File upload (PDF, DOCX, TXT)
-    - URL (article, video YouTube)
-    - Audio file (MP3, WAV)
-    - Video file (MP4, AVI)
+    Supported formats:
+    - PDF documents
+    - Video files (MP4, AVI, MOV)
+    - Audio files (MP3, WAV, OGG)
+    - Text content (direct input)
+    - URL links (auto-scraping)
     
-    Processing (async):
-    - Text extraction
-    - AI analysis (topics, difficulty, concepts)
-    - Language detection
-    - Preview quiz generation
+    Process:
+    1. Upload file to S3/MinIO (if file provided)
+    2. Create database record with status='pending'
+    3. Schedule background processing (AI analysis, extraction)
+    4. Return content object immediately
     
     Returns:
         Content object with processing_status='pending'
@@ -76,54 +97,92 @@ async def upload_content(
                 detail="At least one content source (file, text, or url) is required"
             )
         
-        # TODO: Save file if provided
+        # REAL FILE UPLOAD to S3/MinIO
         file_url = None
         if file:
-            # Save uploaded file
-            # file_url = await save_file(file)
-            pass
+            try:
+                # Generate unique filename
+                file_extension = os.path.splitext(file.filename)[1]
+                unique_filename = f"content/{uuid_lib.uuid4()}{file_extension}"
+                
+                # Upload to S3/MinIO
+                s3_client = get_s3_client()
+                file_content = await file.read()
+                
+                s3_client.put_object(
+                    Bucket=settings.S3_BUCKET,
+                    Key=unique_filename,
+                    Body=file_content,
+                    ContentType=file.content_type or 'application/octet-stream'
+                )
+                
+                # Construct file URL
+                file_url = f"{settings.S3_ENDPOINT}/{settings.S3_BUCKET}/{unique_filename}"
+                
+            except ClientError as e:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"File upload failed: {str(e)}"
+                )
         
-        # TODO: Create content record in database
-        content_data = {
-            "user_id": current_user.id if hasattr(current_user, 'id') else None,
-            "title": title,
-            "content_type": content_type,
-            "content_text": text,
-            "file_url": file_url or url,
-            "subject": subject,
-            "topic": topic,
-            "language": language,
-            "processing_status": "pending",
-        }
-        
-        # TODO: Schedule background processing
-        # background_tasks.add_task(processor.process_content, content_id)
-        
-        # For now, return mock response
-        from datetime import datetime
-        from uuid import uuid4
-        
-        return Content(
-            id=uuid4(),
-            user_id=uuid4(),
+        # REAL DATABASE SAVE with SQLAlchemy
+        content_record = ContentModel(
+            id=uuid_lib.uuid4(),
+            user_id=current_user.id,
             title=title,
+            content_type=content_type.value.lower(),  # Lowercase for DB constraint
             content_text=text,
-            content_type=content_type,
-            file_url=file_url or url,
+            file_url=file_url or url,  # Store URL in file_url if provided
             subject=subject,
             topic=topic,
             language=language,
-            dialect=None,
-            academic_level=None,
+            dialect=dialect,
+            academic_level=None,  # Can be detected by AI
             processing_mode="standard",
             ai_analysis={},
             word_count=len(text.split()) if text else None,
             processing_status="pending",
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
         )
         
+        db.add(content_record)
+        db.commit()
+        db.refresh(content_record)
+        
+        # REAL BACKGROUND PROCESSING
+        if background_tasks:
+            background_tasks.add_task(
+                processor.process_content,
+                content_id=content_record.id,
+                db=db
+            )
+        
+        # Convert SQLAlchemy model to Pydantic response
+        return Content(
+            id=content_record.id,
+            user_id=content_record.user_id,
+            title=content_record.title,
+            content_text=content_record.content_text,
+            content_type=ContentType(content_record.content_type),
+            file_url=content_record.file_url,
+            subject=content_record.subject,
+            topic=content_record.topic,
+            language=content_record.language,
+            dialect=content_record.dialect,
+            academic_level=None,
+            processing_mode=content_record.processing_mode,
+            ai_analysis=content_record.ai_analysis or {},
+            word_count=content_record.word_count,
+            processing_status=content_record.processing_status,
+            created_at=content_record.created_at,
+            updated_at=content_record.updated_at
+        )
+        
+    except HTTPException:
+        raise
     except Exception as e:
+        db.rollback()
         raise HTTPException(status_code=500, detail=f"Failed to upload content: {str(e)}")
 
 
@@ -187,13 +246,26 @@ async def get_content(
         - Word count and readability
     """
     try:
-        # TODO: Fetch from database
-        # content = db.query(ContentModel).filter(ContentModel.id == content_id).first()
-        # if not content:
-        #     raise HTTPException(status_code=404, detail="Content not found")
+        # REAL DATABASE QUERY
+        content = db.query(ContentModel).filter(ContentModel.id == content_id).first()
+        if not content:
+            raise HTTPException(status_code=404, detail="Content not found")
         
-        # Mock response
-        raise HTTPException(status_code=404, detail="Content not found")
+        # Return content as response model
+        return Content(
+            id=content.id,
+            user_id=content.user_id,
+            title=content.title,
+            content_type=content.content_type,
+            subject=content.subject,
+            topic=content.topic,
+            language=content.language,
+            dialect=content.dialect,
+            word_count=content.word_count,
+            processing_status=content.processing_status,
+            created_at=content.created_at.isoformat() if content.created_at else None,
+            updated_at=content.updated_at.isoformat() if content.updated_at else None
+        )
         
     except HTTPException:
         raise
@@ -222,20 +294,44 @@ async def list_content(
     - per_page: Items per page (default 20, max 100)
     """
     try:
-        # TODO: Query database with filters
-        # query = db.query(ContentModel).filter(ContentModel.user_id == current_user.id)
-        # if subject:
-        #     query = query.filter(ContentModel.subject == subject)
-        # if language:
-        #     query = query.filter(ContentModel.language == language)
+        # REAL DATABASE QUERY with filters
+        query = db.query(ContentModel).filter(ContentModel.user_id == current_user.id)
+        if subject:
+            query = query.filter(ContentModel.subject == subject)
+        if language:
+            query = query.filter(ContentModel.language == language)
         
-        # Mock response
+        # Count total
+        total = query.count()
+        
+        # Apply pagination
+        offset = (page - 1) * per_page
+        contents = query.order_by(ContentModel.created_at.desc()).offset(offset).limit(per_page).all()
+        
+        # Convert to response model
+        items = []
+        for content in contents:
+            items.append(Content(
+                id=content.id,
+                user_id=content.user_id,
+                title=content.title,
+                content_type=content.content_type,
+                subject=content.subject,
+                topic=content.topic,
+                language=content.language,
+                dialect=content.dialect,
+                word_count=content.word_count,
+                processing_status=content.processing_status,
+                created_at=content.created_at.isoformat() if content.created_at else None,
+                updated_at=content.updated_at.isoformat() if content.updated_at else None
+            ))
+        
         return ContentList(
-            items=[],
-            total=0,
+            items=items,
+            total=total,
             page=page,
             per_page=per_page,
-            pages=0,
+            pages=(total + per_page - 1) // per_page
         )
         
     except Exception as e:

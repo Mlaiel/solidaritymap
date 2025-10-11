@@ -67,14 +67,162 @@ export function VideoCall({ consultationId, patientName, doctorName }: VideoCall
         localVideoRef.current.srcObject = stream;
       }
 
-      // TODO: Initialize WebRTC connection
-      // This would use Twilio, Jitsi, or custom TURN/STUN servers
-      // For now, this is a placeholder structure
+      // Initialize WebRTC connection
+      await setupWebRTC(stream);
       
-      setIsConnected(true);
     } catch (error) {
       console.error('Error initializing call:', error);
       alert('Failed to access camera/microphone. Please check permissions.');
+    }
+  };
+
+  const setupWebRTC = async (stream: MediaStream) => {
+    try {
+      // Get ICE server configuration from backend
+      const roomResponse = await fetch(`/api/medcare/webrtc/rooms/${consultationId}`, {
+        method: 'POST'
+      });
+      const roomData = await roomResponse.json();
+      
+      // Create RTCPeerConnection with ICE servers
+      const configuration: RTCConfiguration = {
+        iceServers: roomData.ice_servers
+      };
+      
+      peerConnection.current = new RTCPeerConnection(configuration);
+      
+      // Add local stream tracks to peer connection
+      stream.getTracks().forEach(track => {
+        peerConnection.current?.addTrack(track, stream);
+      });
+      
+      // Handle incoming remote stream
+      peerConnection.current.ontrack = (event) => {
+        if (remoteVideoRef.current && event.streams[0]) {
+          remoteVideoRef.current.srcObject = event.streams[0];
+          setIsConnected(true);
+        }
+      };
+      
+      // Handle ICE candidates
+      peerConnection.current.onicecandidate = (event) => {
+        if (event.candidate && wsRef.current) {
+          wsRef.current.send(JSON.stringify({
+            type: 'ice-candidate',
+            candidate: event.candidate
+          }));
+        }
+      };
+      
+      // Connect to signaling server
+      await connectSignaling();
+      
+    } catch (error) {
+      console.error('Error setting up WebRTC:', error);
+      alert('Failed to setup video call connection.');
+    }
+  };
+
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const connectSignaling = async () => {
+    try {
+      // Determine user role (patient or doctor)
+      const role = patientName ? 'patient' : 'doctor';
+      const userId = 'user_' + Math.random().toString(36).substr(2, 9);
+      
+      // Connect to WebSocket signaling server
+      // Use relative URL for WebSocket to work through proxy
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsHost = window.location.host; // This will be localhost:5173
+      const wsUrl = `${wsProtocol}//${wsHost}/medcare/webrtc/signal/${consultationId}?user_id=${userId}&role=${role}`;
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+      
+      ws.onopen = async () => {
+        console.log('Signaling connected');
+        
+        // Create and send offer if patient (initiator)
+        if (role === 'patient' && peerConnection.current) {
+          const offer = await peerConnection.current.createOffer();
+          await peerConnection.current.setLocalDescription(offer);
+          
+          ws.send(JSON.stringify({
+            type: 'offer',
+            sdp: offer.sdp
+          }));
+        }
+      };
+      
+      ws.onmessage = async (event) => {
+        const message = JSON.parse(event.data);
+        await handleSignalingMessage(message);
+      };
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+      
+      ws.onclose = () => {
+        console.log('Signaling disconnected');
+        setIsConnected(false);
+      };
+      
+    } catch (error) {
+      console.error('Error connecting to signaling server:', error);
+    }
+  };
+
+  const handleSignalingMessage = async (message: any) => {
+    if (!peerConnection.current) return;
+    
+    switch (message.type) {
+      case 'joined':
+        console.log('Joined room:', message.data);
+        break;
+        
+      case 'offer':
+        // Received offer from other peer
+        await peerConnection.current.setRemoteDescription(
+          new RTCSessionDescription({ type: 'offer', sdp: message.sdp })
+        );
+        
+        // Create and send answer
+        const answer = await peerConnection.current.createAnswer();
+        await peerConnection.current.setLocalDescription(answer);
+        
+        if (wsRef.current) {
+          wsRef.current.send(JSON.stringify({
+            type: 'answer',
+            sdp: answer.sdp
+          }));
+        }
+        break;
+        
+      case 'answer':
+        // Received answer from other peer
+        await peerConnection.current.setRemoteDescription(
+          new RTCSessionDescription({ type: 'answer', sdp: message.sdp })
+        );
+        break;
+        
+      case 'ice-candidate':
+        // Received ICE candidate from other peer
+        if (message.candidate) {
+          await peerConnection.current.addIceCandidate(
+            new RTCIceCandidate(message.candidate)
+          );
+        }
+        break;
+        
+      case 'participant-left':
+        // Other participant left
+        alert('Other participant has left the call');
+        cleanupCall();
+        break;
+        
+      default:
+        console.log('Unknown message type:', message.type);
     }
   };
 
@@ -89,6 +237,12 @@ export function VideoCall({ consultationId, patientName, doctorName }: VideoCall
     if (peerConnection.current) {
       peerConnection.current.close();
       peerConnection.current = null;
+    }
+    
+    // Close WebSocket
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
     }
   };
 

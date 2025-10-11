@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        "postgresql://user:password@localhost:5432/ia2good"
+        "postgresql://ia2good:ia2good_password@127.0.0.1:5432/ia2good"
     )
     
     # Security
@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
     ANTHROPIC_API_KEY: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
     GOOGLE_GEMINI_API_KEY: Optional[str] = os.getenv("GOOGLE_GEMINI_API_KEY")
+    
+    # Storage (S3/MinIO like IA2GOOD)
+    S3_ENDPOINT: str = os.getenv("S3_ENDPOINT_URL", os.getenv("S3_ENDPOINT", "http://localhost:9000"))
+    S3_ACCESS_KEY: str = os.getenv("S3_ACCESS_KEY", "minioadmin")
+    S3_SECRET_KEY: str = os.getenv("S3_SECRET_KEY", "minioadmin123")
+    S3_BUCKET: str = os.getenv("S3_BUCKET_NAME", os.getenv("S3_BUCKET", "eduverify-content"))
     
     # Content Processing
     MAX_FILE_SIZE_MB: int = 50

@@ -4,21 +4,17 @@ API endpoints for medical image analysis using AI
 """
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from uuid import UUID
-from typing import Optional
+from typing import Optional, List
+import logging
+import json
+from sqlalchemy import text
+
+from utils.database import get_db
+from utils.auth import get_current_user
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/medcare/images", tags=["Image Analysis"])
-
-
-async def get_current_user():
-    """Get authenticated user - placeholder for auth integration"""
-    # TODO: Implement real authentication
-    return {"id": UUID("00000000-0000-0000-0000-000000000000"), "name": "Test User"}
-
-
-async def get_db():
-    """Get database session - placeholder for DB integration"""
-    # TODO: Implement real database connection
-    yield None
+logger = logging.getLogger(__name__)
 
 
 @router.post("/analyze", status_code=status.HTTP_201_CREATED)
@@ -105,15 +101,37 @@ async def analyze_medical_image(
         os.unlink(tmp_path)
         
         # Add metadata
-        analysis["image_id"] = str(uuid4())
+        image_id = uuid4()
+        analyzed_at = datetime.now()
+        
+        # Save to database
+        query = text("""
+        INSERT INTO medcare_images 
+        (id, patient_id, image_type, filename, detected_condition, confidence, 
+         alternative_conditions, recommendations, analyzed_at, analyzed_by, symptom_report_id)
+        VALUES (:id, :patient_id, :image_type, :filename, :detected_condition, :confidence, 
+                :alternative_conditions, :recommendations, :analyzed_at, :analyzed_by, :symptom_report_id)
+        """)
+        await db.execute(query, {
+            'id': str(image_id),
+            'patient_id': str(current_user["id"]),
+            'image_type': image_type,
+            'filename': image.filename,
+            'detected_condition': analysis.get("detected_condition"),
+            'confidence': analysis.get("confidence", 0.0),
+            'alternative_conditions': json.dumps(analysis.get("alternatives", [])),
+            'recommendations': json.dumps(analysis.get("recommendations", [])),
+            'analyzed_at': analyzed_at,
+            'analyzed_by': str(current_user["id"]),
+            'symptom_report_id': str(symptom_report_id) if symptom_report_id else None
+        })
+        await db.commit()
+        
+        analysis["image_id"] = str(image_id)
         analysis["image_type"] = image_type
         analysis["patient_id"] = str(current_user["id"])
-        analysis["analyzed_at"] = datetime.now().isoformat()
+        analysis["analyzed_at"] = analyzed_at.isoformat()
         analysis["symptom_report_id"] = str(symptom_report_id) if symptom_report_id else None
-        
-        # TODO: Save image and analysis to database when configured
-        # Save image to secure storage (S3/MinIO)
-        # Save analysis results to database
         
         return analysis
         
@@ -133,18 +151,52 @@ async def analyze_medical_image(
 async def get_medical_image_analysis(
     image_id: UUID,
     current_user: dict = Depends(get_current_user),
-    db = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Get medical image and analysis results
     
     Returns previously analyzed image with AI results.
     """
-    # TODO: Implement image retrieval
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Medical image {image_id} not found"
-    )
+    from sqlalchemy import text
+    import json
+    
+    try:
+        query = text("""
+            SELECT id, patient_id, image_type, analysis_result, analyzed_at
+            FROM medcare_images
+            WHERE id = :image_id
+        """)
+        
+        result = await db.execute(query, {"image_id": str(image_id)})
+        row = result.fetchone()
+        
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Medical image {image_id} not found"
+            )
+        
+        analysis = row[3]
+        if isinstance(analysis, str):
+            analysis = json.loads(analysis)
+        
+        return {
+            "image_id": str(row[0]),
+            "patient_id": str(row[1]),
+            "image_type": row[2],
+            "analysis": analysis,
+            "analyzed_at": row[4].isoformat() if row[4] else None
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.warning(f"Error retrieving image (table may not exist): {e}")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Medical image {image_id} not found"
+        )
 
 
 @router.get("/patient/{patient_id}")
@@ -154,7 +206,7 @@ async def get_patient_medical_images(
     limit: int = 10,
     offset: int = 0,
     current_user: dict = Depends(get_current_user),
-    db = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Get medical image history for a patient
@@ -162,5 +214,58 @@ async def get_patient_medical_images(
     Returns list of all medical images analyzed for the patient.
     Can filter by image type.
     """
-    # TODO: Implement image history retrieval
-    return []
+    from sqlalchemy import text
+    import json
+    
+    try:
+        if image_type:
+            query = text("""
+                SELECT id, patient_id, image_type, analysis_result, analyzed_at
+                FROM medcare_images
+                WHERE patient_id = :patient_id AND image_type = :image_type
+                ORDER BY analyzed_at DESC
+                LIMIT :limit OFFSET :offset
+            """)
+            params = {
+                "patient_id": str(patient_id),
+                "image_type": image_type,
+                "limit": limit,
+                "offset": offset
+            }
+        else:
+            query = text("""
+                SELECT id, patient_id, image_type, analysis_result, analyzed_at
+                FROM medcare_images
+                WHERE patient_id = :patient_id
+                ORDER BY analyzed_at DESC
+                LIMIT :limit OFFSET :offset
+            """)
+            params = {
+                "patient_id": str(patient_id),
+                "limit": limit,
+                "offset": offset
+            }
+        
+        result = await db.execute(query, params)
+        rows = result.fetchall()
+        
+        images = []
+        for row in rows:
+            analysis = row[3]
+            if isinstance(analysis, str):
+                analysis = json.loads(analysis)
+            
+            images.append({
+                "image_id": str(row[0]),
+                "patient_id": str(row[1]),
+                "image_type": row[2],
+                "analysis": analysis,
+                "analyzed_at": row[4].isoformat() if row[4] else None
+            })
+        
+        return images
+        
+    except Exception as e:
+        logger.warning(f"Error retrieving images (table may not exist): {e}")
+        # Return empty list if table doesn't exist yet
+        return []

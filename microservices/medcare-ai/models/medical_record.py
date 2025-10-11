@@ -1,7 +1,7 @@
 """
 Medical Record model for MedCare-AI
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
@@ -33,8 +33,7 @@ class SymptomReportWithAnalysis(SymptomReport):
     ai_analysis: Optional[dict] = None
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class Diagnosis(BaseModel):
     """AI-generated or doctor diagnosis"""
@@ -45,9 +44,15 @@ class Diagnosis(BaseModel):
     recommendations: str
     differential_diagnoses: List[dict] = Field(default_factory=list)
 
-class DiagnosisCreate(Diagnosis):
+class DiagnosisCreate(BaseModel):
     """Create diagnosis"""
-    symptom_report_id: UUID
+    symptom_report_id: Optional[UUID] = None
+    condition_name: Optional[str] = None
+    confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    icd10_code: Optional[str] = None
+    urgency: Optional[UrgencyLevel] = None
+    recommendations: Optional[str] = None
+    differential_diagnoses: Optional[List[dict]] = Field(default_factory=list)
 
 class DiagnosisResponse(Diagnosis):
     """Diagnosis response"""
@@ -55,5 +60,4 @@ class DiagnosisResponse(Diagnosis):
     symptom_report_id: UUID
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

@@ -38,13 +38,25 @@ app.add_middleware(
 
 # Import routes
 try:
-    from api.routes import symptoms, diagnosis, consultations, prescriptions, image_analysis
+    from api.routes import (
+        symptoms, diagnosis, consultations, prescriptions, image_analysis,
+        medical_documents, community, solidarity, webrtc
+    )
     
+    # Original routes
     app.include_router(symptoms.router)
     app.include_router(diagnosis.router)
     app.include_router(consultations.router)
     app.include_router(prescriptions.router)
     app.include_router(image_analysis.router)
+    
+    # New community features routes
+    app.include_router(medical_documents.router)
+    app.include_router(community.router)
+    app.include_router(solidarity.router)
+    
+    # WebRTC signaling routes
+    app.include_router(webrtc.router)
     
     logger.info("All routes loaded successfully")
 except ImportError as e:

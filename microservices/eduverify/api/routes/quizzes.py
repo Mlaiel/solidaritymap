@@ -4,31 +4,33 @@ Generate, manage, and submit quizzes
 """
 from typing import Optional, List
 from uuid import UUID
+import uuid as uuid_lib
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..models.quiz import (
+from models.quiz import (
     Quiz,
     QuizGenerate,
     QuizSubmit,
     QuizResult,
     QuizList,
+    QuizQuestion,
+    Difficulty
 )
-from ..services.quiz_generator import QuizGeneratorService
+from services.quiz_generator import QuizGeneratorService
+from database import get_db, ContentModel, QuizModel, QuestionModel
 
 router = APIRouter(prefix="/eduverify/quizzes", tags=["eduverify-quizzes"])
-
-
-# TODO: Implement database dependency
-def get_db():
-    """Database session dependency"""
-    pass
 
 
 # TODO: Implement auth dependency
 def get_current_user():
     """Get current authenticated user"""
-    pass
+    class MockUser:
+        id = uuid_lib.uuid4()
+        email = "test@example.com"
+    return MockUser()
 
 
 @router.post("/generate", response_model=Quiz, status_code=201)
@@ -63,49 +65,124 @@ async def generate_quiz(
     try:
         generator = QuizGeneratorService()
         
-        # TODO: Fetch content from database
-        # content = db.query(ContentModel).filter(ContentModel.id == quiz_request.content_id).first()
-        # if not content:
-        #     raise HTTPException(status_code=404, detail="Content not found")
+        # REAL: Fetch content from database
+        content = db.query(ContentModel).filter(ContentModel.id == quiz_request.content_id).first()
+        if not content:
+            raise HTTPException(status_code=404, detail=f"Content {quiz_request.content_id} not found")
         
-        # TODO: Generate quiz using LLM
-        # quiz = await generator.generate_quiz(content.content_text, quiz_request)
+        if not content.content_text:
+            raise HTTPException(status_code=400, detail="Content has no text to generate quiz from")
         
-        # TODO: Validate quiz quality
-        # quality_score = generator.validate_quiz_quality(quiz)
-        # if quality_score < 0.85:
-        #     raise HTTPException(status_code=422, detail="Quiz quality below threshold")
+        # REAL: Generate quiz using AI
+        quiz_data = await generator.generate_quiz(
+            content_text=content.content_text,
+            num_questions=quiz_request.total_questions,
+            difficulty=quiz_request.difficulty.value,
+            language=quiz_request.language,
+            question_types=[qt.value for qt in quiz_request.question_types] if quiz_request.question_types else None
+        )
         
-        # TODO: Save to database
-        
-        # Mock response
-        from datetime import datetime
-        from uuid import uuid4
-        
-        return Quiz(
-            id=uuid4(),
+        # REAL: Save quiz to database
+        quiz_id = uuid_lib.uuid4()
+        quiz_record = QuizModel(
+            id=quiz_id,
             content_id=quiz_request.content_id,
-            user_id=uuid4(),
+            user_id=current_user.id,
             title=quiz_request.title,
             description=quiz_request.description,
-            subject=None,
-            topic=None,
-            difficulty=quiz_request.difficulty,
+            subject=content.subject,
+            topic=content.topic,
+            difficulty=quiz_request.difficulty.value,
             language=quiz_request.language,
-            questions=[],  # TODO: Add generated questions
-            total_questions=quiz_request.total_questions,
-            total_points=quiz_request.total_questions,
+            professional_level=None,
+            questions=quiz_data["questions"],  # Store as JSON
+            total_questions=len(quiz_data["questions"]),
+            total_points=sum(q.get("points", 1) for q in quiz_data["questions"]),
             time_limit_minutes=quiz_request.time_limit_minutes,
             passing_score=quiz_request.passing_score,
             is_public=False,
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        
+        db.add(quiz_record)
+        db.commit()
+        db.refresh(quiz_record)
+        
+        # REAL: Create separate QuestionModel records for each question
+        for idx, question_data in enumerate(quiz_data["questions"]):
+            question_record = QuestionModel(
+                id=uuid_lib.uuid4(),
+                quiz_id=quiz_id,
+                question_id=question_data["id"],
+                question_text=question_data["question"],
+                question_type=question_data["type"],
+                options=question_data.get("options"),
+                correct_answer=question_data["correct_answer"],
+                explanation=question_data.get("explanation"),
+                references=[question_data.get("reference")] if question_data.get("reference") else None,
+                points=question_data.get("points", 1),
+                difficulty=question_data.get("difficulty", "medium"),
+                order_index=idx
+            )
+            db.add(question_record)
+        
+        db.commit()  # Commit all questions
+        
+        # Convert to Pydantic response
+        quiz_questions = [
+            QuizQuestion(
+                question_id=q["id"],
+                question_text=q["question"],
+                question_type=q["type"],
+                options=q.get("options"),
+                correct_answer=q["correct_answer"],
+                explanation=q.get("explanation"),
+                references=[q.get("reference")] if q.get("reference") else None,
+                points=q.get("points", 1),
+                difficulty=Difficulty(q.get("difficulty", "medium"))
+            )
+            for q in quiz_record.questions  # Read from JSON column
+        ]
+        
+        return Quiz(
+            id=quiz_record.id,
+            content_id=quiz_record.content_id,
+            user_id=quiz_record.user_id,
+            title=quiz_record.title,
+            description=quiz_record.description,
+            subject=quiz_record.subject,
+            topic=quiz_record.topic,
+            difficulty=Difficulty(quiz_record.difficulty),
+            language=quiz_record.language,
+            questions=quiz_questions,
+            total_questions=quiz_record.total_questions,
+            total_points=quiz_record.total_points,
+            time_limit_minutes=quiz_record.time_limit_minutes,
+            passing_score=quiz_record.passing_score,
+            is_public=quiz_record.is_public,
+            created_at=quiz_record.created_at,
+            updated_at=quiz_record.updated_at
         )
         
     except HTTPException:
         raise
     except Exception as e:
+        db.rollback()
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Failed to generate quiz: {str(e)}")
+
+
+@router.get("/{quiz_id}", response_model=Quiz)
+async def get_quiz(
+    quiz_id: UUID,
+    current_user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Get quiz by ID"""
+    # TODO: Implement
+    raise HTTPException(status_code=501, detail="Not implemented yet")
 
 
 @router.get("", response_model=QuizList)

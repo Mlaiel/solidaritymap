@@ -61,6 +61,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://localhost:5173",
         "https://ia2good.com",
+        "https://*.app.github.dev",  # GitHub Codespaces
+        "*",  # Allow all origins in development
     ]
     
     class Config:

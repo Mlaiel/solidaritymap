@@ -6,8 +6,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 
-from ..schemas.volunteer import VolunteerProfileCreate, VolunteerProfileUpdate
-from ..models.volunteer import VolunteerProfile
+from api.schemas.volunteer import VolunteerProfileCreate, VolunteerProfileUpdate
+from models.volunteer import VolunteerProfile
 
 
 class VolunteerService:
